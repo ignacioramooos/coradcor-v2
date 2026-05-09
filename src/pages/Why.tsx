@@ -245,6 +245,8 @@ const Why = () => {
           <nav className="flex gap-2 flex-wrap justify-center">
             <Link to="/" className="font-body text-[11px] text-foreground echo-fade no-underline">Home</Link>
             <Link to="/about" className="font-body text-[11px] text-foreground echo-fade no-underline">About</Link>
+            <Link to="/privacy" className="font-body text-[11px] text-foreground echo-fade no-underline">Privacy</Link>
+            <Link to="/terms" className="font-body text-[11px] text-foreground echo-fade no-underline">Terms</Link>
             <Link to="/signup/listener" className="font-body text-[11px] text-foreground echo-fade no-underline">Become a Listener</Link>
           </nav>
         </div>

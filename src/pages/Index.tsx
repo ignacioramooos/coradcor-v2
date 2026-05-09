@@ -273,11 +273,11 @@ const Index = () => {
                 <DropdownMenuItem asChild className="font-body text-[12px] text-foreground cursor-pointer rounded-none">
                   <a href="#safety">{t("nav.safety")}</a>
                 </DropdownMenuItem>
-                <DropdownMenuItem className="font-body text-[12px] text-muted-foreground cursor-default rounded-none">
-                  {t("nav.privacy")}
+                <DropdownMenuItem asChild className="font-body text-[12px] text-foreground cursor-pointer rounded-none">
+                  <Link to="/privacy">{t("nav.privacy")}</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem className="font-body text-[12px] text-muted-foreground cursor-default rounded-none">
-                  {t("nav.terms")}
+                <DropdownMenuItem asChild className="font-body text-[12px] text-foreground cursor-pointer rounded-none">
+                  <Link to="/terms">{t("nav.terms")}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="font-body text-[12px] text-foreground cursor-pointer rounded-none">
                   <Link to="/about">{t("nav.contact")}</Link>
@@ -322,6 +322,8 @@ const Index = () => {
           <nav className="flex gap-2 flex-wrap justify-center">
             <Link to="/about" className="font-body text-[11px] text-foreground echo-fade no-underline">{t("nav.about")}</Link>
             <a href="#safety" className="font-body text-[11px] text-foreground echo-fade no-underline">{t("nav.safety")}</a>
+            <Link to="/privacy" className="font-body text-[11px] text-foreground echo-fade no-underline">Privacy</Link>
+            <Link to="/terms" className="font-body text-[11px] text-foreground echo-fade no-underline">Terms</Link>
             <Link to="/signup/listener" className="font-body text-[11px] text-foreground echo-fade no-underline">Become a Listener</Link>
           </nav>
         </div>

@@ -16,6 +16,8 @@ import ListenQueue from "./pages/ListenQueue.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import About from "./pages/About.tsx";
 import Why from "./pages/Why.tsx";
+import Privacy from "./pages/Privacy.tsx";
+import Terms from "./pages/Terms.tsx";
 import ListenerSignup from "./pages/ListenerSignup.tsx";
 import SeekerSignup from "./pages/SeekerSignup.tsx";
 import AuraChat from "./pages/AuraChat.tsx";
@@ -44,6 +46,8 @@ const AppInner = () => {
           <Route path="/" element={<Index />} />
           <Route path="/about" element={<About />} />
           <Route path="/why" element={<Why />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
 
           {/* Auth */}
           <Route path="/signup/seeker" element={<SeekerSignup />} />
