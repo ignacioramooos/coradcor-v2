@@ -1,103 +1,208 @@
 # Cor Ad Cor - Project Overview
 
+**Version:** 0.0.0 | **Repository:** ignacioramooos/cor-ad-cor-v2 | **Status:** Active Development
+
+---
+
 ## 🎯 Project Purpose
 
-**Cor Ad Cor** is a mental health and emotional wellness platform that facilitates peer-to-peer listening and reflection. It's designed as a **safe, anonymous space** where people can:
-- Write and process difficult moments through journaling in multiple modalities
-- Connect with trained listeners for real-time emotional support (10-minute sessions)
-- Practice conversations with an AI listener (Aura) before talking to real listeners
-- Reflect on emotional patterns and growth over time
+**Cor Ad Cor** is a mental health and emotional wellness platform that facilitates peer-to-peer listening, emotional expression, and personal reflection. It's designed as a **safe, anonymous space** where people can:
+- Write and process difficult moments through journaling in **6 distinct modalities** (Free, Guided, Bullet, Prompted, One-Sentence, Unspeakable)
+- Connect with **trained peer listeners** for real-time emotional support (10-minute sessions)
+- Practice conversations with **Aura**, an AI listener, before talking to real listeners
+- Reflect on emotional patterns and growth over time through analytics and visualizations
 - Build agency through choosing topics, languages, and reflection methods
-- Curate meaningful insights and lessons in a "Memory Shelf"
-- Build a community around vulnerability and active listening
+- Curate meaningful insights and lessons in a personal **Memory Shelf**
+- Practice breathing exercises and grounding techniques via **Breathe Mode**
+- Access customizable **Dashboard Widgets** for daily mood tracking and affirmations
+- Build a community around vulnerability, active listening, and emotional literacy
 
-The platform operates on a **dual-role model**: users can be either **Seekers** (those seeking support) or **Listeners** (trained volunteers providing support), and many users fulfill both roles.
+The platform operates on a **dual-role model**: users can be either **Seekers** (those seeking support) or **Listeners** (trained peer volunteers providing support), and many users fulfill both roles simultaneously.
 
 **Tagline:** "A space to write what you carry. Anonymous. Free. Human."
+
+**Mission:** Democratize emotional support through trained peer listening, accessible journaling, and technology that meets people where they are—emotionally, linguistically, and geographically.
 
 ---
 
 ## ⚡ Why Cor Ad Cor Exists
 
-Cor Ad Cor addresses a critical gap in mental health support:
+Cor Ad Cor addresses critical gaps in mental health support:
 
-1. **Accessibility**: Professional mental health care is expensive, inaccessible, or simply unavailable in many regions. Cor Ad Cor provides **free, anonymous peer support**.
+1. **Accessibility**: Professional mental health care is expensive, inaccessible, or unavailable in many regions. Cor Ad Cor provides **free, anonymous peer support** available 24/7 across language barriers.
 
-2. **Humanity Over Automation**: While therapy bots exist, they lack the therapeutic power of genuine human connection. Cor Ad Cor pairs seekers with **real trained listeners**.
+2. **Humanity Over Automation**: While therapy bots exist, they lack the therapeutic power of genuine human connection. Cor Ad Cor pairs seekers with **real, trained peer listeners** rather than algorithms.
 
-3. **Processing Through Writing**: Many people find writing therapeutic because it externalizes thoughts and creates distance for reflection. Cor Ad Cor provides **6 distinct journaling modes** to suit different needs.
+3. **Processing Through Writing**: Writing is inherently therapeutic—it externalizes thoughts and creates psychological distance for reflection. Cor Ad Cor provides **6 purpose-built journaling modes** to suit different cognitive and emotional needs.
 
-4. **Building Listener Capacity**: The world needs more people trained in active listening and empathy. Cor Ad Cor's **structured Formation program** trains and certifies listeners.
+4. **Building Listener Capacity**: The world needs more people trained in active listening and empathy. Cor Ad Cor's **9-step Formation program** trains and certifies peer listeners, scaling human support sustainably.
 
-5. **Crisis Safety**: The platform includes **automatic crisis detection** with resource overlays to keep users safe.
+5. **Crisis Safety**: Mental health platforms must prioritize safety. Cor Ad Cor includes **automatic multi-language crisis detection** with immediate resource overlays (hotlines, emergency contacts) to protect users in escalation moments.
 
-6. **Emotional Self-Knowledge**: Seekers often don't understand their patterns. Cor Ad Cor's **Patterns page** visualizes mood trends and emotional weather over time.
+6. **Emotional Self-Knowledge**: Seekers often don't recognize their patterns. Cor Ad Cor's **Patterns page** visualizes mood trends, emotional weather, and the therapeutic impact of journaling, enabling self-awareness and informed change.
 
-7. **Democratized Support**: By training peer listeners, Cor Ad Cor scales human support in a way that's economically sustainable and culturally appropriate.
+7. **Democratized Support**: By training peer listeners, Cor Ad Cor scales human support in a way that's **economically sustainable**, **culturally appropriate**, and **community-driven**—not dependent on institutions or gatekeepers.
+
+8. **Multilingual & Multicultural**: Mental health doesn't have borders. Cor Ad Cor supports **7 full UI languages** (EN, ES, PT, FR, DE, ZH, AR) plus **9 additional partial languages**, ensuring no one is excluded by language barriers.
 
 ---
 
 ## 🏗️ Architecture Overview
 
-### Tech Stack
+### Tech Stack Summary
 
 **Frontend:**
-- **Framework:** React 18.3 with TypeScript
-- **Build Tool:** Vite 5.4
-- **Styling:** Tailwind CSS with custom components
-- **Component Library:** shadcn/ui (Radix UI primitives)
-- **Icons:** Lucide React
-- **State Management:** TanStack React Query 5.62
-- **Forms:** React Hook Form + Zod validation
-- **Internationalization:** i18next (7 languages supported: EN, DE, AR, FR, ES, PT, ZH)
-- **Authentication:** Lovable Cloud Auth
-- **CAPTCHA:** hCaptcha for bot protection
-- **Routing:** React Router v6
+- **Framework:** React 18.3.1 with TypeScript 5.8
+- **Build Tool:** Vite 5.4 (fast dev server, optimized builds)
+- **Styling:** Tailwind CSS 3.4 with custom components and animations
+- **Component Library:** shadcn/ui (Radix UI primitives + Headless UI patterns)
+- **Icons:** Lucide React 0.462
+- **State Management:** TanStack React Query 5.62 (data fetching, caching, sync)
+- **Forms:** React Hook Form 7.61 + Zod 3.25 (schema validation)
+- **Routing:** React Router v6.30
+- **Internationalization:** i18next 25.10.9 + react-i18next 16.6
+- **Theme:** next-themes 0.3 (dark/light mode persistence)
+- **Charts:** Recharts 2.15 (Patterns page analytics)
+- **Notifications:** Sonner 1.7 (Toast notifications)
+- **UI Utilities:** Embla Carousel, React Grid Layout, React Resizable Panels, vaul (drawer)
+- **Bot Protection:** hCaptcha 2.0
 
 **Backend Services:**
-- **Database & Auth:** Supabase (PostgreSQL)
-- **Real-time Features:** Supabase Realtime
-- **Testing:** Vitest + Playwright (E2E)
-- **Linting:** ESLint with TypeScript support
+- **Database & Auth:** Supabase (PostgreSQL 14.4) with Supabase Auth (JWT-based)
+- **Real-time:** Supabase Realtime (PostgreSQL_CHANGES subscriptions)
+- **Edge Functions:** Supabase Edge Functions (moderation, AI integration, formation chat)
+- **Storage:** Supabase Storage (for future file uploads)
 
 **Development:**
-- **Package Manager:** Bun (with npm fallback)
-- **Dev Server:** Vite dev server (localhost:8080)
+- **Package Manager:** Bun (with npm/pnpm fallback)
+- **Testing:** Vitest 3.2 (unit tests) + Playwright 1.57 (E2E tests)
+- **Linting:** ESLint 9.32 + TypeScript ESLint 8.38
+- **Formatting:** Handled via ESLint (no separate prettier config)
+- **Build Optimization:** @vitejs/plugin-react-swc for fast builds
+
+**DevOps:**
+- **Git Workflow:** GitHub (ignacioramooos/cor-ad-cor-v2)
+- **Environment:** Node.js/Bun runtime, TypeScript strict mode
+- **Component Tracking:** Lovable Tagger (for UI component versioning)
+
+### Project Architecture Philosophy
+
+- **Component-Driven:** Small, composable UI pieces (50+ reusable components via shadcn/ui)
+- **Type-Safe:** Full TypeScript coverage (strict mode) for reliability
+- **Internationalized:** i18n framework ready for global launch
+- **Accessible:** WCAG compliance focus via Radix UI primitives
+- **Real-time First:** Supabase subscriptions for instant sync across clients
+- **Modular Organization:** Clear separation of pages, components, hooks, types, utilities
 
 ---
 
 ## 📁 Project Structure
 
 ```
-echolisten/
+cor-ad-cor-v2/
 ├── src/
-│   ├── pages/                    # Route pages
-│   │   ├── Index.tsx            # Landing page
-│   │   ├── Login.tsx            # Auth login
-│   │   ├── SeekerSignup.tsx     # Seeker registration
-│   │   ├── ListenerSignup.tsx   # Listener registration (with formation)
-│   │   ├── SeekerDashboard.tsx  # Seeker main dashboard
-│   │   ├── ListenerDashboard.tsx# Listener main dashboard
-│   │   ├── ChatRoom.tsx         # 1-on-1 chat session
-│   │   ├── ListenQueue.tsx      # Listener: waiting for seekers
-│   │   ├── Journal.tsx          # Journaling interface
-│   │   ├── MemoryShelf.tsx      # Saved journal entries & memories
-│   │   ├── Patterns.tsx         # Emotional patterns & analytics
-│   │   ├── Formation.tsx        # Listener training course
-│   │   ├── AuraChat.tsx         # AI-powered chat companion
-│   │   ├── DashboardRoom.tsx    # Personal dashboard customization
-│   │   ├── Moderation.tsx       # Safety & content moderation
-│   │   ├── Settings.tsx         # User settings
-│   │   └── About.tsx            # About page
+│   ├── pages/                          # Page components (route-level views)
+│   │   ├── Index.tsx                  # Landing page (unauthenticated)
+│   │   ├── About.tsx                  # About project mission
+│   │   ├── Why.tsx                    # Why Cor Ad Cor exists (extended mission)
+│   │   ├── Login.tsx                  # Email/password login
+│   │   ├── ResetPassword.tsx          # Self-service password recovery
+│   │   ├── AuthCallback.tsx           # OAuth callback handler (Google)
+│   │   ├── Signup.tsx                 # Role selection landing
+│   │   ├── SeekerSignup.tsx           # Seeker registration (5-step flow)
+│   │   ├── ListenerSignup.tsx         # Listener registration (5 steps + commitment)
+│   │   ├── Onboarding.tsx             # Post-signup onboarding
+│   │   ├── Dashboard.tsx              # Legacy dashboard (redirects based on role)
+│   │   ├── SeekerDashboard.tsx        # Seeker main hub
+│   │   ├── ListenerDashboard.tsx      # Listener main hub
+│   │   ├── DashboardRoom.tsx          # Customizable widget dashboard (all users)
+│   │   ├── ChatNew.tsx                # Seeker: create new chat session
+│   │   ├── ChatRoom.tsx               # Active 1-on-1 chat (10-min sessions)
+│   │   ├── ListenQueue.tsx            # Listener: queue of waiting seekers
+│   │   ├── Journal.tsx                # Journaling interface (6 modes)
+│   │   ├── MemoryShelf.tsx            # Saved journal entries & wisdom curation
+│   │   ├── Patterns.tsx               # Emotional analytics & visualizations
+│   │   ├── Breathe.tsx                # Breathing exercise & grounding page
+│   │   ├── Formation.tsx              # Listener training course (9 steps + simulation)
+│   │   ├── AuraChat.tsx               # AI practice listener (30-min, 40 exchanges max)
+│   │   ├── Settings.tsx               # User settings (theme, language, account)
+│   │   ├── Moderation.tsx             # Admin: moderation dashboard (listeners only)
+│   │   ├── NotFound.tsx               # 404 page
 │   │
 │   ├── components/
-│   │   ├── ui/                  # shadcn/ui components (50+ reusable UI elements)
-│   │   ├── echo/                # Cor Ad Cor-specific components
-│   │   │   ├── signup/          # Signup flow components (5 steps)
-│   │   │   ├── chat/            # Chat session UI
-│   │   │   │   ├── ChatMessages.tsx
-│   │   │   │   ├── ChatInput.tsx
-│   │   │   │   ├── ChatHeader.tsx
+│   │   ├── ui/                        # shadcn/ui + Radix UI components (50+ elements)
+│   │   │   ├── button.tsx, input.tsx, dialog.tsx, etc.
+│   │   │
+│   │   ├── echo/                      # Cor Ad Cor-specific domain components
+│   │   │   ├── signup/                # Signup flow components
+│   │   │   │   ├── WelcomeScreen.tsx
+│   │   │   │   ├── Step1BasicInfo.tsx (age, location, language, mood)
+│   │   │   │   ├── Step2Profile.tsx   (avatar, bio, pronouns)
+│   │   │   │   ├── Step3Topics.tsx    (46+ topics selection)
+│   │   │   │   ├── Step4Languages.tsx (16+ language selection)
+│   │   │   │   ├── Step5Verification.tsx (email verification + hCaptcha)
+│   │   │   │   └── avatars.tsx        (avatar data + emoji selection)
+│   │   │   │
+│   │   │   ├── chat/                  # Chat session UI
+│   │   │   │   ├── ChatMessages.tsx   (message display with real-time)
+│   │   │   │   ├── ChatInput.tsx      (message composition)
+│   │   │   │   ├── ChatHeader.tsx     (session info + participant names)
+│   │   │   │   ├── ChatTimer.tsx      (10-min countdown timer + progress)
+│   │   │   │   ├── CrisisBanner.tsx   (crisis keyword detected alert)
+│   │   │   │   ├── CrisisInfoOverlay.tsx (detailed crisis resources)
+│   │   │   │   ├── EchoAdvisor.tsx    (listener hints for reflective responses)
+│   │   │   │   ├── SharedJournalCard.tsx (if seeker shared journal entry)
+│   │   │   │   └── SessionEndScreen.tsx (reflection + rating prompt)
+│   │   │   │
+│   │   │   ├── journal/               # Journaling interface (6 modes)
+│   │   │   │   ├── journalData.ts     (MOOD_OPTIONS, EMOTION_TAGS, DAILY_PROMPTS)
+│   │   │   │   ├── ModeSelector.tsx   (choose journal mode)
+│   │   │   │   ├── MoodCheckin.tsx    (before/after mood selection)
+│   │   │   │   ├── JournalSidebar.tsx (past 100 entries history)
+│   │   │   │   ├── ShareModal.tsx     (share to shelf, listener, public)
+│   │   │   │   ├── ShelfModal.tsx     (save to memory shelf)
+│   │   │   │   └── modes/
+│   │   │   │       ├── FreeEditor.tsx (unlimited unstructured text)
+│   │   │   │       ├── BulletEditor.tsx (bulleted list format)
+│   │   │   │       ├── GuidedEditor.tsx (structured questions)
+│   │   │   │       ├── PromptedEditor.tsx (daily rotating prompt)
+│   │   │   │       ├── OneSentenceEditor.tsx (exactly one sentence)
+│   │   │   │       └── UnspeakableEditor.tsx (5-min timed freewrite)
+│   │   │   │
+│   │   │   ├── room/                  # Dashboard room customization
+│   │   │   │   ├── RoomEmptyState.tsx
+│   │   │   │   ├── RoomWidget.tsx     (individual widget wrapper)
+│   │   │   │   ├── WidgetPalette.tsx  (widget selection menu)
+│   │   │   │   └── widgets/           (8 interactive widget types)
+│   │   │   │       ├── TodayIAmWidget.tsx ("Today I am...")
+│   │   │   │       ├── MoodReflectionWidget.tsx (dial/selector + emoji)
+│   │   │   │       ├── EmotionalWeatherWidget.tsx (stormy/cloudy/clear)
+│   │   │   │       ├── QuickJournalWidget.tsx (mini freewrite)
+│   │   │   │       ├── StickyNoteWidget.tsx (persistent reminders/affirmations)
+│   │   │   │       ├── MemoryShelfWidget.tsx (recent shelf entries)
+│   │   │   │       ├── CounterWidget.tsx (habit/sobriety counter)
+│   │   │   │       ├── OneThingHelpedWidget.tsx (gratitude practice)
+│   │   │   │       ├── QuoteWidget.tsx (inspirational quotes)
+│   │   │   │       └── BreatheWidget.tsx (quick breathing link)
+│   │   │   │
+│   │   │   ├── formation/             # Listener training course
+│   │   │   │   ├── StepContent.tsx    (9 steps + quizzes + scoring)
+│   │   │   │   ├── Simulation.tsx     (AI-powered practice chat + real-time eval)
+│   │   │   │   └── FormationResult.tsx (score display + certification status)
+│   │   │   │
+│   │   │   ├── breathe/               # Breathing exercise components
+│   │   │   │   └── BreatheCircle.tsx  (animated breathing guide)
+│   │   │   │
+│   │   │   ├── AuthShell.tsx          (layout for login/signup pages)
+│   │   │   ├── PageShell.tsx          (layout wrapper for protected pages)
+│   │   │   ├── ProtectedRoute.tsx     (role-based access guard)
+│   │   │   ├── RoleRedirect.tsx       (redirect based on user role)
+│   │   │   ├── EchoButton.tsx         (branded button component)
+│   │   │   ├── EchoInput.tsx          (branded input component)
+│   │   │   ├── EchoBadge.tsx          (labeled badge component)
+│   │   │   ├── EchoLogo.tsx           (logo + branding)
+│   │   │   ├── GoogleSignInButton.tsx (OAuth login button)
+│   │   │   └── SharedFeatureNav.tsx   (common navigation header)
 │   │   │   │   ├── ChatTimer.tsx
 │   │   │   │   ├── CrisisBanner.tsx
 │   │   │   │   ├── EchoAdvisor.tsx
