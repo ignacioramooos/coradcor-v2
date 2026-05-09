@@ -14,215 +14,243 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_log: {
+        Row: {
+          action: string
+          created_at: string | null
+          id: string
+          resource_id: string | null
+          resource_type: string | null
+          user_id: string
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          id?: string
+          resource_id?: string | null
+          resource_type?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          id?: string
+          resource_id?: string | null
+          resource_type?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      advisor_feedback: {
+        Row: {
+          helpful: boolean | null
+          id: string
+          listener_id: string | null
+          logged_at: string | null
+          session_id: string | null
+        }
+        Insert: {
+          helpful?: boolean | null
+          id?: string
+          listener_id?: string | null
+          logged_at?: string | null
+          session_id?: string | null
+        }
+        Update: {
+          helpful?: boolean | null
+          id?: string
+          listener_id?: string | null
+          logged_at?: string | null
+          session_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "advisor_feedback_listener_id_fkey"
+            columns: ["listener_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "advisor_feedback_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       aura_sessions: {
         Row: {
           ended_at: string | null
-          flagged: boolean
+          flagged: boolean | null
           id: string
-          messages: Json
-          seeker_id: string
+          messages: Json | null
+          seeker_id: string | null
+          started_at: string | null
+        }
+        Insert: {
+          ended_at?: string | null
+          flagged?: boolean | null
+          id?: string
+          messages?: Json | null
+          seeker_id?: string | null
+          started_at?: string | null
+        }
+        Update: {
+          ended_at?: string | null
+          flagged?: boolean | null
+          id?: string
+          messages?: Json | null
+          seeker_id?: string | null
+          started_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aura_sessions_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      breathing_sessions: {
+        Row: {
+          completed: boolean | null
+          created_at: string | null
+          duration_seconds: number | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean | null
+          created_at?: string | null
+          duration_seconds?: number | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          completed?: boolean | null
+          created_at?: string | null
+          duration_seconds?: number | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      call_sessions: {
+        Row: {
+          created_at: string | null
+          duration_seconds: number | null
+          ended_at: string | null
+          id: string
+          session_id: string
           started_at: string
         }
         Insert: {
+          created_at?: string | null
+          duration_seconds?: number | null
           ended_at?: string | null
-          flagged?: boolean
           id?: string
-          messages?: Json
-          seeker_id: string
+          session_id: string
           started_at?: string
         }
         Update: {
+          created_at?: string | null
+          duration_seconds?: number | null
           ended_at?: string | null
-          flagged?: boolean
           id?: string
-          messages?: Json
-          seeker_id?: string
+          session_id?: string
           started_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "call_sessions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      counters: {
-        Row: {
-          count: number | null
-          counter_type: string
-          created_at: string | null
-          id: string
-          label: string
-          last_reset: string | null
-          start_date: string | null
-          user_id: string
-        }
-        Insert: {
-          count?: number | null
-          counter_type: string
-          created_at?: string | null
-          id?: string
-          label: string
-          last_reset?: string | null
-          start_date?: string | null
-          user_id: string
-        }
-        Update: {
-          count?: number | null
-          counter_type?: string
-          created_at?: string | null
-          id?: string
-          label?: string
-          last_reset?: string | null
-          start_date?: string | null
-          user_id?: string
-        }
-        Relationships: []
-      }
-      dashboard_widgets: {
-        Row: {
-          config: Json | null
-          created_at: string | null
-          height: number
-          id: string
-          position_x: number
-          position_y: number
-          type: string
-          user_id: string
-          width: number
-        }
-        Insert: {
-          config?: Json | null
-          created_at?: string | null
-          height?: number
-          id?: string
-          position_x?: number
-          position_y?: number
-          type: string
-          user_id: string
-          width?: number
-        }
-        Update: {
-          config?: Json | null
-          created_at?: string | null
-          height?: number
-          id?: string
-          position_x?: number
-          position_y?: number
-          type?: string
-          user_id?: string
-          width?: number
-        }
-        Relationships: []
-      }
-      email_send_log: {
+      chat_requests: {
         Row: {
           created_at: string
-          error_message: string | null
           id: string
-          message_id: string | null
-          metadata: Json | null
-          recipient_email: string
+          listener_id: string | null
+          seeker_id: string
+          session_id: string | null
           status: string
-          template_name: string
-        }
-        Insert: {
-          created_at?: string
-          error_message?: string | null
-          id?: string
-          message_id?: string | null
-          metadata?: Json | null
-          recipient_email: string
-          status: string
-          template_name: string
-        }
-        Update: {
-          created_at?: string
-          error_message?: string | null
-          id?: string
-          message_id?: string | null
-          metadata?: Json | null
-          recipient_email?: string
-          status?: string
-          template_name?: string
-        }
-        Relationships: []
-      }
-      email_send_state: {
-        Row: {
-          auth_email_ttl_minutes: number
-          batch_size: number
-          id: number
-          retry_after_until: string | null
-          send_delay_ms: number
-          transactional_email_ttl_minutes: number
+          title: string
+          topic: string
           updated_at: string
         }
         Insert: {
-          auth_email_ttl_minutes?: number
-          batch_size?: number
-          id?: number
-          retry_after_until?: string | null
-          send_delay_ms?: number
-          transactional_email_ttl_minutes?: number
+          created_at?: string
+          id?: string
+          listener_id?: string | null
+          seeker_id: string
+          session_id?: string | null
+          status?: string
+          title: string
+          topic: string
           updated_at?: string
         }
         Update: {
-          auth_email_ttl_minutes?: number
-          batch_size?: number
-          id?: number
-          retry_after_until?: string | null
-          send_delay_ms?: number
-          transactional_email_ttl_minutes?: number
+          created_at?: string
+          id?: string
+          listener_id?: string | null
+          seeker_id?: string
+          session_id?: string | null
+          status?: string
+          title?: string
+          topic?: string
           updated_at?: string
         }
-        Relationships: []
-      }
-      email_unsubscribe_tokens: {
-        Row: {
-          created_at: string
-          email: string
-          id: string
-          token: string
-          used_at: string | null
-        }
-        Insert: {
-          created_at?: string
-          email: string
-          id?: string
-          token: string
-          used_at?: string | null
-        }
-        Update: {
-          created_at?: string
-          email?: string
-          id?: string
-          token?: string
-          used_at?: string | null
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "chat_requests_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       evaluations: {
         Row: {
-          flags_checked: string[]
+          flags_checked: string[] | null
           id: string
-          moderator_id: string
+          moderator_id: string | null
           notes: string | null
-          session_id: string
-          submitted_at: string
+          session_id: string | null
+          submitted_at: string | null
         }
         Insert: {
-          flags_checked?: string[]
+          flags_checked?: string[] | null
           id?: string
-          moderator_id: string
+          moderator_id?: string | null
           notes?: string | null
-          session_id: string
-          submitted_at?: string
+          session_id?: string | null
+          submitted_at?: string | null
         }
         Update: {
-          flags_checked?: string[]
+          flags_checked?: string[] | null
           id?: string
-          moderator_id?: string
+          moderator_id?: string | null
           notes?: string | null
-          session_id?: string
-          submitted_at?: string
+          session_id?: string | null
+          submitted_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "evaluations_moderator_id_fkey"
+            columns: ["moderator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "evaluations_session_id_fkey"
             columns: ["session_id"]
@@ -235,90 +263,38 @@ export type Database = {
       formation_progress: {
         Row: {
           badge_earned_at: string | null
-          bot_passed: boolean
-          created_at: string
-          id: string
-          quiz_answers: Json | null
-          score: number | null
-          steps_completed: string[]
-          updated_at: string
+          bot_passed: boolean | null
+          current_score: number | null
+          steps_completed: string[] | null
           user_id: string
         }
         Insert: {
           badge_earned_at?: string | null
-          bot_passed?: boolean
-          created_at?: string
-          id?: string
-          quiz_answers?: Json | null
-          score?: number | null
-          steps_completed?: string[]
-          updated_at?: string
+          bot_passed?: boolean | null
+          current_score?: number | null
+          steps_completed?: string[] | null
           user_id: string
         }
         Update: {
           badge_earned_at?: string | null
-          bot_passed?: boolean
-          created_at?: string
-          id?: string
-          quiz_answers?: Json | null
-          score?: number | null
-          steps_completed?: string[]
-          updated_at?: string
+          bot_passed?: boolean | null
+          current_score?: number | null
+          steps_completed?: string[] | null
           user_id?: string
         }
-        Relationships: []
-      }
-      journal_entries: {
-        Row: {
-          content: string | null
-          created_at: string | null
-          id: string
-          listener_id: string | null
-          mode: string
-          mood_after: string | null
-          mood_before: string | null
-          read_at: string | null
-          shared_fragment: string | null
-          updated_at: string | null
-          user_id: string
-          visibility: string | null
-        }
-        Insert: {
-          content?: string | null
-          created_at?: string | null
-          id?: string
-          listener_id?: string | null
-          mode: string
-          mood_after?: string | null
-          mood_before?: string | null
-          read_at?: string | null
-          shared_fragment?: string | null
-          updated_at?: string | null
-          user_id: string
-          visibility?: string | null
-        }
-        Update: {
-          content?: string | null
-          created_at?: string | null
-          id?: string
-          listener_id?: string | null
-          mode?: string
-          mood_after?: string | null
-          mood_before?: string | null
-          read_at?: string | null
-          shared_fragment?: string | null
-          updated_at?: string | null
-          user_id?: string
-          visibility?: string | null
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "formation_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       listener_profiles: {
         Row: {
-          avatar_url: string | null
           bio: string | null
-          chat_bg_intensity: number | null
-          chat_bg_url: string | null
           country: string | null
           created_at: string | null
           email: string | null
@@ -327,9 +303,7 @@ export type Database = {
           id: string
           languages: string[] | null
           last_name: string | null
-          preferred_language: string | null
-          role: string
-          theme: string | null
+          role: string | null
           topics_avoid: string[] | null
           topics_comfortable: string[] | null
           topics_lived_experience: string[] | null
@@ -339,10 +313,7 @@ export type Database = {
           verified_agreements: boolean | null
         }
         Insert: {
-          avatar_url?: string | null
           bio?: string | null
-          chat_bg_intensity?: number | null
-          chat_bg_url?: string | null
           country?: string | null
           created_at?: string | null
           email?: string | null
@@ -351,9 +322,7 @@ export type Database = {
           id?: string
           languages?: string[] | null
           last_name?: string | null
-          preferred_language?: string | null
-          role?: string
-          theme?: string | null
+          role?: string | null
           topics_avoid?: string[] | null
           topics_comfortable?: string[] | null
           topics_lived_experience?: string[] | null
@@ -363,10 +332,7 @@ export type Database = {
           verified_agreements?: boolean | null
         }
         Update: {
-          avatar_url?: string | null
           bio?: string | null
-          chat_bg_intensity?: number | null
-          chat_bg_url?: string | null
           country?: string | null
           created_at?: string | null
           email?: string | null
@@ -375,9 +341,7 @@ export type Database = {
           id?: string
           languages?: string[] | null
           last_name?: string | null
-          preferred_language?: string | null
-          role?: string
-          theme?: string | null
+          role?: string | null
           topics_avoid?: string[] | null
           topics_comfortable?: string[] | null
           topics_lived_experience?: string[] | null
@@ -388,67 +352,39 @@ export type Database = {
         }
         Relationships: []
       }
-      memory_shelf: {
-        Row: {
-          content: string
-          created_at: string | null
-          id: string
-          label: string | null
-          source_entry_id: string | null
-          user_id: string
-        }
-        Insert: {
-          content: string
-          created_at?: string | null
-          id?: string
-          label?: string | null
-          source_entry_id?: string | null
-          user_id: string
-        }
-        Update: {
-          content?: string
-          created_at?: string | null
-          id?: string
-          label?: string | null
-          source_entry_id?: string | null
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "memory_shelf_source_entry_id_fkey"
-            columns: ["source_entry_id"]
-            isOneToOne: false
-            referencedRelation: "journal_entries"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       messages: {
         Row: {
           content: string
-          flagged: boolean
+          flagged: boolean | null
           id: string
-          sender_id: string
-          sent_at: string
-          session_id: string
+          sender_id: string | null
+          sent_at: string | null
+          session_id: string | null
         }
         Insert: {
           content: string
-          flagged?: boolean
+          flagged?: boolean | null
           id?: string
-          sender_id: string
-          sent_at?: string
-          session_id: string
+          sender_id?: string | null
+          sent_at?: string | null
+          session_id?: string | null
         }
         Update: {
           content?: string
-          flagged?: boolean
+          flagged?: boolean | null
           id?: string
-          sender_id?: string
-          sent_at?: string
-          session_id?: string
+          sender_id?: string | null
+          sent_at?: string | null
+          session_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "messages_session_id_fkey"
             columns: ["session_id"]
@@ -458,33 +394,60 @@ export type Database = {
           },
         ]
       }
-      mood_logs: {
+      profiles: {
         Row: {
+          avatar_url: string | null
+          bio: string | null
           created_at: string | null
-          emotional_weather: string | null
+          first_name: string | null
+          gender: string | null
           id: string
-          need_now: string | null
-          primary_feeling: string | null
-          reason: string | null
-          user_id: string
+          languages: string[] | null
+          last_name: string | null
+          nationality: string | null
+          preferred_language: string | null
+          role: string | null
+          theme: string | null
+          topics_avoid: string[] | null
+          topics_comfortable: string[] | null
+          topics_lived_experience: string[] | null
+          username: string | null
         }
         Insert: {
+          avatar_url?: string | null
+          bio?: string | null
           created_at?: string | null
-          emotional_weather?: string | null
-          id?: string
-          need_now?: string | null
-          primary_feeling?: string | null
-          reason?: string | null
-          user_id: string
+          first_name?: string | null
+          gender?: string | null
+          id: string
+          languages?: string[] | null
+          last_name?: string | null
+          nationality?: string | null
+          preferred_language?: string | null
+          role?: string | null
+          theme?: string | null
+          topics_avoid?: string[] | null
+          topics_comfortable?: string[] | null
+          topics_lived_experience?: string[] | null
+          username?: string | null
         }
         Update: {
+          avatar_url?: string | null
+          bio?: string | null
           created_at?: string | null
-          emotional_weather?: string | null
+          first_name?: string | null
+          gender?: string | null
           id?: string
-          need_now?: string | null
-          primary_feeling?: string | null
-          reason?: string | null
-          user_id?: string
+          languages?: string[] | null
+          last_name?: string | null
+          nationality?: string | null
+          preferred_language?: string | null
+          role?: string | null
+          theme?: string | null
+          topics_avoid?: string[] | null
+          topics_comfortable?: string[] | null
+          topics_lived_experience?: string[] | null
+          username?: string | null
         }
         Relationships: []
       }
@@ -549,105 +512,122 @@ export type Database = {
       }
       sessions: {
         Row: {
-          created_at: string
-          extend_votes: string[]
-          extensions_used: number
+          created_at: string | null
+          ended_at: string | null
+          flag_reason: string | null
+          flagged: boolean | null
           id: string
           listener_id: string | null
           requested_language: string | null
-          seeker_id: string
-          status: Database["public"]["Enums"]["session_status"]
-          timer_end_at: string | null
+          seeker_feedback: string | null
+          seeker_id: string | null
+          seeker_rating: number | null
+          status: string | null
           topic_snippet: string | null
           topics: string[] | null
         }
         Insert: {
-          created_at?: string
-          extend_votes?: string[]
-          extensions_used?: number
+          created_at?: string | null
+          ended_at?: string | null
+          flag_reason?: string | null
+          flagged?: boolean | null
           id?: string
           listener_id?: string | null
           requested_language?: string | null
-          seeker_id: string
-          status?: Database["public"]["Enums"]["session_status"]
-          timer_end_at?: string | null
+          seeker_feedback?: string | null
+          seeker_id?: string | null
+          seeker_rating?: number | null
+          status?: string | null
           topic_snippet?: string | null
           topics?: string[] | null
         }
         Update: {
-          created_at?: string
-          extend_votes?: string[]
-          extensions_used?: number
+          created_at?: string | null
+          ended_at?: string | null
+          flag_reason?: string | null
+          flagged?: boolean | null
           id?: string
           listener_id?: string | null
           requested_language?: string | null
-          seeker_id?: string
-          status?: Database["public"]["Enums"]["session_status"]
-          timer_end_at?: string | null
+          seeker_feedback?: string | null
+          seeker_id?: string | null
+          seeker_rating?: number | null
+          status?: string | null
           topic_snippet?: string | null
           topics?: string[] | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sessions_listener_id_fkey"
+            columns: ["listener_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      suppressed_emails: {
+      simulation_sessions: {
         Row: {
-          created_at: string
-          email: string
+          completed_at: string | null
+          evaluation: Json | null
           id: string
-          metadata: Json | null
-          reason: string
+          passed: boolean | null
+          responses: Json | null
+          retries_used: number | null
+          scenario: Json | null
+          started_at: string | null
+          user_id: string | null
         }
         Insert: {
-          created_at?: string
-          email: string
+          completed_at?: string | null
+          evaluation?: Json | null
           id?: string
-          metadata?: Json | null
-          reason: string
+          passed?: boolean | null
+          responses?: Json | null
+          retries_used?: number | null
+          scenario?: Json | null
+          started_at?: string | null
+          user_id?: string | null
         }
         Update: {
-          created_at?: string
-          email?: string
+          completed_at?: string | null
+          evaluation?: Json | null
           id?: string
-          metadata?: Json | null
-          reason?: string
+          passed?: boolean | null
+          responses?: Json | null
+          retries_used?: number | null
+          scenario?: Json | null
+          started_at?: string | null
+          user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "simulation_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      accept_chat_request: { Args: { request_id: string }; Returns: string }
       check_username_available: {
         Args: { desired_username: string }
         Returns: boolean
       }
-      delete_email: {
-        Args: { message_id: number; queue_name: string }
-        Returns: boolean
-      }
-      enqueue_email: {
-        Args: { payload: Json; queue_name: string }
-        Returns: number
-      }
       is_moderator: { Args: { _user_id: string }; Returns: boolean }
-      move_to_dlq: {
-        Args: {
-          dlq_name: string
-          message_id: number
-          payload: Json
-          source_queue: string
-        }
-        Returns: number
-      }
-      read_email_batch: {
-        Args: { batch_size: number; queue_name: string; vt: number }
-        Returns: {
-          message: Json
-          msg_id: number
-          read_ct: number
-        }[]
-      }
     }
     Enums: {
       session_status: "waiting" | "active" | "ended"
