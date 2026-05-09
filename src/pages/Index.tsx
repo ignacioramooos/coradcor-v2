@@ -219,6 +219,28 @@ const ValuesSection = () => (
 );
 
 /* ── Final CTA ── */
+const LegalLinksSection = () => (
+  <section className="py-8 md:py-10 border-t border-muted">
+    <p className="font-body text-[10px] text-muted-foreground uppercase tracking-[0.2em] mb-4">
+      Legal
+    </p>
+    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+      <Link
+        to="/privacy"
+        className="w-full sm:w-auto border border-foreground px-4 py-2 text-center font-body text-[12px] uppercase tracking-widest text-foreground no-underline echo-fade"
+      >
+        Privacy Policy
+      </Link>
+      <Link
+        to="/terms"
+        className="w-full sm:w-auto border border-foreground px-4 py-2 text-center font-body text-[12px] uppercase tracking-widest text-foreground no-underline echo-fade"
+      >
+        Terms of Service
+      </Link>
+    </div>
+  </section>
+);
+
 const FinalCTA = () => {
   const navigate = useNavigate();
   return (
@@ -297,6 +319,7 @@ const Index = () => {
         <PersonalSpaceSection />
         <PeerSupportSection />
         <ValuesSection />
+        <LegalLinksSection />
         <FinalCTA />
       </div>
 
