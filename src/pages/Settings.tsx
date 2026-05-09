@@ -109,46 +109,61 @@ const Settings = () => {
   const saveProfile = async () => {
     if (!userId) return;
     setSaving(true);
-    await (supabase as any)
-      .from("listener_profiles")
-      .update({
-        bio,
-        topics_comfortable: topicsComfortable,
-        topics_avoid: topicsAvoid,
-        topics_lived_experience: topicsLived,
-        languages,
-      })
-      .eq("user_id", userId);
-    setSaving(false);
-    toast.success(t("settings.saved"));
+    try {
+      const { error } = await (supabase as any)
+        .from("listener_profiles")
+        .update({
+          bio,
+          topics_comfortable: topicsComfortable,
+          topics_avoid: topicsAvoid,
+          topics_lived_experience: topicsLived,
+          languages,
+        })
+        .eq("user_id", userId);
+      if (error) throw error;
+      toast.success(t("settings.saved"));
+    } catch (err) {
+      console.error("Failed to save profile:", err);
+      toast.error("Failed to save profile. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const saveAppearance = async () => {
     if (!userId) return;
     setSaving(true);
-    document.documentElement.setAttribute("data-theme", theme);
-    changeLanguage(preferredLang);
-    if (userRole === "listener") {
-      await (supabase as any)
-        .from("listener_profiles")
-        .update({
-          theme,
-          preferred_language: preferredLang,
-          chat_bg_intensity: chatBgIntensity,
-        })
-        .eq("user_id", userId);
-    } else {
-      await (supabase as any)
-        .from("seeker_profiles")
-        .update({
-          theme,
-          preferred_language: preferredLang,
-          chat_bg_intensity: chatBgIntensity,
-        })
-        .eq("user_id", userId);
+    try {
+      document.documentElement.setAttribute("data-theme", theme);
+      changeLanguage(preferredLang);
+      if (userRole === "listener") {
+        const { error } = await (supabase as any)
+          .from("listener_profiles")
+          .update({
+            theme,
+            preferred_language: preferredLang,
+            chat_bg_intensity: chatBgIntensity,
+          })
+          .eq("user_id", userId);
+        if (error) throw error;
+      } else {
+        const { error } = await (supabase as any)
+          .from("seeker_profiles")
+          .update({
+            theme,
+            preferred_language: preferredLang,
+            chat_bg_intensity: chatBgIntensity,
+          })
+          .eq("user_id", userId);
+        if (error) throw error;
+      }
+      toast.success(t("settings.saved"));
+    } catch (err) {
+      console.error("Failed to save appearance:", err);
+      toast.error("Failed to save appearance. Please try again.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
-    toast.success(t("settings.saved"));
   };
 
   const handleBgUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -156,27 +171,39 @@ const Settings = () => {
     if (!file || !userId) return;
     if (file.size > 2 * 1024 * 1024) { toast.error("File must be under 2MB"); return; }
 
-    const ext = file.name.split(".").pop();
-    const path = `${userId}/bg.${ext}`;
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `${userId}/bg.${ext}`;
 
-    const { error } = await supabase.storage.from("chat-backgrounds").upload(path, file, { upsert: true });
-    if (error) { toast.error("Upload failed"); return; }
+      const { error: uploadError } = await supabase.storage.from("chat-backgrounds").upload(path, file, { upsert: true });
+      if (uploadError) throw uploadError;
 
-    const { data } = supabase.storage.from("chat-backgrounds").getPublicUrl(path);
-    const url = data.publicUrl;
-    setChatBgUrl(url);
+      const { data } = supabase.storage.from("chat-backgrounds").getPublicUrl(path);
+      const url = data.publicUrl;
+      setChatBgUrl(url);
 
-    const table = userRole === "listener" ? "listener_profiles" : "seeker_profiles";
-    await (supabase as any).from(table).update({ chat_bg_url: url }).eq("user_id", userId);
-    toast.success("Background uploaded");
+      const table = userRole === "listener" ? "listener_profiles" : "seeker_profiles";
+      const { error: dbError } = await (supabase as any).from(table).update({ chat_bg_url: url }).eq("user_id", userId);
+      if (dbError) throw dbError;
+      toast.success("Background uploaded");
+    } catch (err) {
+      console.error("Failed to upload background:", err);
+      toast.error("Upload failed. Please try again.");
+    }
   };
 
   const removeBg = async () => {
     if (!userId) return;
-    setChatBgUrl(null);
-    const table = userRole === "listener" ? "listener_profiles" : "seeker_profiles";
-    await (supabase as any).from(table).update({ chat_bg_url: null }).eq("user_id", userId);
-    toast.success("Background removed");
+    try {
+      const table = userRole === "listener" ? "listener_profiles" : "seeker_profiles";
+      const { error } = await (supabase as any).from(table).update({ chat_bg_url: null }).eq("user_id", userId);
+      if (error) throw error;
+      setChatBgUrl(null);
+      toast.success("Background removed");
+    } catch (err) {
+      console.error("Failed to remove background:", err);
+      toast.error("Failed to remove background. Please try again.");
+    }
   };
 
   const handleDeleteAccount = async () => {

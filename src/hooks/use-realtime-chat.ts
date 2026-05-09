@@ -18,13 +18,19 @@ export function useRealtimeMessages(sessionId: string | undefined) {
   useEffect(() => {
     if (!sessionId) return;
     const load = async () => {
-      const { data } = await supabase
-        .from("messages")
-        .select("*")
-        .eq("session_id", sessionId)
-        .order("sent_at", { ascending: true });
-      if (data) setMessages(data as Message[]);
-      setLoading(false);
+      try {
+        const { data, error } = await supabase
+          .from("messages")
+          .select("*")
+          .eq("session_id", sessionId)
+          .order("sent_at", { ascending: true });
+        if (error) throw error;
+        if (data) setMessages(data as Message[]);
+      } catch (err) {
+        console.error("Failed to load messages:", err);
+      } finally {
+        setLoading(false);
+      }
     };
     load();
   }, [sessionId]);
@@ -49,7 +55,13 @@ export function useRealtimeMessages(sessionId: string | undefined) {
           });
         }
       )
-      .subscribe();
+      .subscribe((status, err) => {
+        if (err) {
+          console.error("Message subscription error:", err);
+        } else if (status === "SUBSCRIBED") {
+          console.debug("Messages subscription active");
+        }
+      });
 
     return () => { supabase.removeChannel(channel); };
   }, [sessionId]);
@@ -76,13 +88,19 @@ export function useRealtimeSession(sessionId: string | undefined) {
   useEffect(() => {
     if (!sessionId) return;
     const load = async () => {
-      const { data } = await supabase
-        .from("sessions")
-        .select("*")
-        .eq("id", sessionId)
-        .maybeSingle();
-      if (data) setSession(data as unknown as Session);
-      setLoading(false);
+      try {
+        const { data, error } = await supabase
+          .from("sessions")
+          .select("*")
+          .eq("id", sessionId)
+          .maybeSingle();
+        if (error) throw error;
+        if (data) setSession(data as unknown as Session);
+      } catch (err) {
+        console.error("Failed to load session:", err);
+      } finally {
+        setLoading(false);
+      }
     };
     load();
   }, [sessionId]);
@@ -91,6 +109,18 @@ export function useRealtimeSession(sessionId: string | undefined) {
     if (!sessionId) return;
     const channel = supabase
       .channel(`session:${sessionId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "sessions",
+          filter: `id=eq.${sessionId}`,
+        },
+        (payload: RealtimePostgresChangesPayload<Session>) => {
+          setSession(payload.new as unknown as Session);
+        }
+      )
       .on(
         "postgres_changes",
         {
@@ -103,7 +133,13 @@ export function useRealtimeSession(sessionId: string | undefined) {
           setSession(payload.new as unknown as Session);
         }
       )
-      .subscribe();
+      .subscribe((status, err) => {
+        if (err) {
+          console.error("Session subscription error:", err);
+        } else if (status === "SUBSCRIBED") {
+          console.debug("Session subscription active");
+        }
+      });
 
     return () => { supabase.removeChannel(channel); };
   }, [sessionId]);

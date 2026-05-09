@@ -7,6 +7,7 @@ import { StepContent } from "@/components/echo/formation/StepContent";
 import { Simulation } from "@/components/echo/formation/Simulation";
 import { FormationResult } from "@/components/echo/formation/FormationResult";
 import type { EvalResult } from "@/lib/ai-client";
+import { toast } from "sonner";
 
 type View = "welcome" | "training" | "simulation-result" | "complete";
 
@@ -71,24 +72,38 @@ const Formation = () => {
       if (!userId) return;
       const stepsArray = Array.from(steps);
 
-      const { data: existing } = await supabase
-        .from("formation_progress")
-        .select("id")
-        .eq("user_id", userId)
-        .maybeSingle();
+      try {
+        const { data: existing, error: checkError } = await supabase
+          .from("formation_progress")
+          .select("id")
+          .eq("user_id", userId)
+          .maybeSingle();
 
-      const payload = {
-        steps_completed: stepsArray,
-        bot_passed: passed,
-        score: newScore,
-        quiz_answers: newAnswers,
-        badge_earned_at: passed ? new Date().toISOString() : null,
-      };
+        if (checkError) throw checkError;
 
-      if (existing) {
-        await supabase.from("formation_progress").update(payload).eq("user_id", userId);
-      } else {
-        await supabase.from("formation_progress").insert({ user_id: userId, ...payload });
+        const payload = {
+          steps_completed: stepsArray,
+          bot_passed: passed,
+          score: newScore,
+          quiz_answers: newAnswers,
+          badge_earned_at: passed ? new Date().toISOString() : null,
+        };
+
+        if (existing) {
+          const { error: updateError } = await supabase
+            .from("formation_progress")
+            .update(payload)
+            .eq("user_id", userId);
+          if (updateError) throw updateError;
+        } else {
+          const { error: insertError } = await supabase
+            .from("formation_progress")
+            .insert({ user_id: userId, ...payload });
+          if (insertError) throw insertError;
+        }
+      } catch (err) {
+        console.error("Failed to save formation progress:", err);
+        toast.error("Failed to save progress. Please try again.");
       }
     },
     [userId]

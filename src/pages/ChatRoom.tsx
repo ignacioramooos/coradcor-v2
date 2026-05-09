@@ -57,11 +57,21 @@ const ChatRoom = () => {
     if (!session || !sessionId) return;
     if (session.status === "active" && !session.timer_end_at) {
       const endAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-      supabase
-        .from("sessions")
-        .update({ timer_end_at: endAt } as any)
-        .eq("id", sessionId)
-        .then();
+      (async () => {
+        try {
+          const { error } = await supabase
+            .from("sessions")
+            .update({ timer_end_at: endAt } as any)
+            .eq("id", sessionId);
+          if (error) {
+            console.error("Failed to start timer:", error);
+            toast.error("Failed to start session timer");
+          }
+        } catch (err) {
+          console.error("Error starting timer:", err);
+          toast.error("Failed to start session timer");
+        }
+      })();
     }
   }, [session?.status, session?.timer_end_at, sessionId]);
 
@@ -72,11 +82,22 @@ const ChatRoom = () => {
       const opening = sessionStorage.getItem(`echo-opening-${sessionId}`);
       if (opening) {
         sessionStorage.removeItem(`echo-opening-${sessionId}`);
-        supabase.from("messages").insert({
-          session_id: sessionId,
-          sender_id: userId,
-          content: opening,
-        }).then();
+        (async () => {
+          try {
+            const { error } = await supabase.from("messages").insert({
+              session_id: sessionId,
+              sender_id: userId,
+              content: opening,
+            });
+            if (error) {
+              console.error("Failed to send opening message:", error);
+              toast.error("Failed to send your opening message");
+            }
+          } catch (err) {
+            console.error("Error sending opening message:", err);
+            toast.error("Failed to send your opening message");
+          }
+        })();
       }
     }
   }, [session?.status, session?.seeker_id, userId, sessionId]);
@@ -116,24 +137,38 @@ const ChatRoom = () => {
           toast.warning("Your message may violate community guidelines. Please be respectful.");
         } else if (strikeAction === "kick") {
           setKicked(true);
-          await supabase.from("messages").insert({
-            session_id: sessionId,
-            sender_id: userId,
-            content: "[System] A user was removed for violating community guidelines.",
-          });
-          await supabase.from("sessions").update({ status: "ended" as const }).eq("id", sessionId);
+          try {
+            await supabase.from("messages").insert({
+              session_id: sessionId,
+              sender_id: userId,
+              content: "[System] A user was removed for violating community guidelines.",
+            });
+            await supabase.from("sessions").update({ status: "ended" as const }).eq("id", sessionId);
+          } catch (err) {
+            console.error("Error kicking user:", err);
+          }
           setSending(false);
           return;
         }
       }
     }
 
-    await supabase.from("messages").insert({
-      session_id: sessionId,
-      sender_id: userId,
-      content,
-    });
-    setSending(false);
+    try {
+      const { error } = await supabase.from("messages").insert({
+        session_id: sessionId,
+        sender_id: userId,
+        content,
+      });
+      if (error) {
+        throw error;
+      }
+    } catch (err) {
+      console.error("Failed to send message:", err);
+      toast.error("Failed to send message. Please try again.");
+      setInput(content); // Restore message so user can retry
+    } finally {
+      setSending(false);
+    }
   }, [input, sending, sessionId, userId, kicked, isSeeker]);
 
   const handleEndSession = async () => {

@@ -15,6 +15,7 @@ import { OneSentenceEditor } from "@/components/echo/journal/modes/OneSentenceEd
 import { PromptedEditor } from "@/components/echo/journal/modes/PromptedEditor";
 import type { JournalMode } from "@/components/echo/journal/journalData";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { toast } from "sonner";
 
 interface JournalEntry {
   id: string;
@@ -97,35 +98,49 @@ const Journal = () => {
       finalContent = content + "\n\n[tags: " + emotionTags.join(", ") + "]";
     }
 
-    const { data, error } = await supabase
-      .from("journal_entries")
-      .insert({
-        user_id: userId,
-        mode: mode as any,
-        content: finalContent,
-        mood_before: moodBefore,
-        visibility: "private" as any,
-      } as any)
-      .select()
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from("journal_entries")
+        .insert({
+          user_id: userId,
+          mode: mode as any,
+          content: finalContent,
+          mood_before: moodBefore,
+          visibility: "private" as any,
+        } as any)
+        .select()
+        .single();
 
-    setSaving(false);
-    if (!error && data) {
+      if (error) throw error;
+      if (!data) throw new Error("No data returned from insert");
+
       const entry = data as any;
       setSavedEntryId(entry.id);
       setSavedContent(finalContent);
       setShowPostSave(true);
       await loadEntries(userId);
+      toast.success("Entry saved");
+    } catch (err) {
+      console.error("Failed to save entry:", err);
+      toast.error("Failed to save entry. Please try again.");
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleMoodAfter = async (mood: string) => {
     setMoodAfter(mood);
     if (savedEntryId) {
-      await supabase
-        .from("journal_entries")
-        .update({ mood_after: mood } as any)
-        .eq("id", savedEntryId);
+      try {
+        const { error } = await supabase
+          .from("journal_entries")
+          .update({ mood_after: mood } as any)
+          .eq("id", savedEntryId);
+        if (error) throw error;
+      } catch (err) {
+        console.error("Failed to update mood:", err);
+        toast.error("Failed to save mood. Please try again.");
+      }
     }
   };
 
@@ -140,9 +155,16 @@ const Journal = () => {
 
   const handleDeleteEntry = async () => {
     if (!viewingEntry) return;
-    await supabase.from("journal_entries").delete().eq("id", viewingEntry.id);
-    setViewingEntry(null);
-    if (userId) await loadEntries(userId);
+    try {
+      const { error } = await supabase.from("journal_entries").delete().eq("id", viewingEntry.id);
+      if (error) throw error;
+      setViewingEntry(null);
+      if (userId) await loadEntries(userId);
+      toast.success("Entry deleted");
+    } catch (err) {
+      console.error("Failed to delete entry:", err);
+      toast.error("Failed to delete entry. Please try again.");
+    }
   };
 
   const renderEditor = () => {

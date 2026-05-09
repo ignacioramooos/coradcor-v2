@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
+import { resolveUserRole } from "@/lib/resolve-role";
 import { EchoLogo } from "@/components/echo/EchoLogo";
 import { EchoButton } from "@/components/echo/EchoButton";
 import { EchoBadge } from "@/components/echo/EchoBadge";
@@ -52,72 +53,88 @@ const Dashboard = () => {
 
   useEffect(() => {
     const load = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        navigate("/login");
-        return;
-      }
-
-      setUserId(user.id);
-      setEmail(user.email || "");
-      const userRole = (user.user_metadata?.role as "listener" | "seeker") || "seeker";
-      setRole(userRole);
-
-      if (userRole === "listener") {
-        const { data: progress } = await supabase
-          .from("formation_progress")
-          .select("bot_passed, badge_earned_at, steps_completed, score")
-          .eq("user_id", user.id)
-          .maybeSingle();
-
-        if (progress?.bot_passed) {
-          setCertified(true);
-          setCertifiedAt(progress.badge_earned_at);
-        }
-        if (progress) {
-          setFormationProgress({ steps_completed: progress.steps_completed || [], score: progress.score });
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!user) {
+          navigate("/login");
+          return;
         }
 
-        const { count } = await supabase
-          .from("sessions")
-          .select("*", { count: "exact", head: true })
-          .eq("status", "waiting");
-        setWaitingCount(count || 0);
+        setUserId(user.id);
+        setEmail(user.email || "");
+        const userRole = await resolveUserRole(user.id);
+        if (userRole === "none") {
+          navigate("/login");
+          return;
+        }
+        setRole(userRole as "listener" | "seeker");
 
-        const { data: sessions } = await supabase
-          .from("sessions")
-          .select("id, created_at, status, timer_end_at, topic_snippet, seeker_id, listener_id")
-          .eq("listener_id", user.id)
-          .eq("status", "ended")
-          .order("created_at", { ascending: false })
-          .limit(50);
-        if (sessions) setAllSessions(sessions as FullSession[]);
+        if (userRole === "listener") {
+          const { data: progress, error: progressError } = await supabase
+            .from("formation_progress")
+            .select("bot_passed, badge_earned_at, steps_completed, score")
+            .eq("user_id", user.id)
+            .maybeSingle();
 
-        const { data: ratingData } = await supabase
-          .from("session_ratings")
-          .select("session_id, rating")
-          .not("rating", "is", null);
-        if (ratingData) setRatings(ratingData as RatingRow[]);
-      } else {
-        const { data: sessions } = await supabase
-          .from("sessions")
-          .select("id, created_at, status, timer_end_at, topic_snippet, seeker_id, listener_id")
-          .eq("seeker_id", user.id)
-          .eq("status", "ended")
-          .order("created_at", { ascending: false })
-          .limit(50);
-        if (sessions) setAllSessions(sessions as FullSession[]);
+          if (progressError) console.error("Failed to load formation progress:", progressError);
 
-        const { data: ratingData } = await supabase
-          .from("session_ratings")
-          .select("session_id, rating")
-          .eq("user_id", user.id);
-        if (ratingData) setRatings(ratingData as RatingRow[]);
+          if (progress?.bot_passed) {
+            setCertified(true);
+            setCertifiedAt(progress.badge_earned_at);
+          }
+          if (progress) {
+            setFormationProgress({ steps_completed: progress.steps_completed || [], score: progress.score });
+          }
+
+          const { count, error: countError } = await supabase
+            .from("sessions")
+            .select("*", { count: "exact", head: true })
+            .eq("status", "waiting");
+          if (countError) console.error("Failed to count waiting sessions:", countError);
+          setWaitingCount(count || 0);
+
+          const { data: sessions, error: sessionsError } = await supabase
+            .from("sessions")
+            .select("id, created_at, status, timer_end_at, topic_snippet, seeker_id, listener_id")
+            .eq("listener_id", user.id)
+            .eq("status", "ended")
+            .order("created_at", { ascending: false })
+            .limit(50);
+          if (sessionsError) console.error("Failed to load sessions:", sessionsError);
+          if (sessions) setAllSessions(sessions as FullSession[]);
+
+          const { data: ratingData, error: ratingsError } = await supabase
+            .from("session_ratings")
+            .select("session_id, rating")
+            .not("rating", "is", null);
+          if (ratingsError) console.error("Failed to load ratings:", ratingsError);
+          if (ratingData) setRatings(ratingData as RatingRow[]);
+        } else {
+          const { data: sessions, error: sessionsError } = await supabase
+            .from("sessions")
+            .select("id, created_at, status, timer_end_at, topic_snippet, seeker_id, listener_id")
+            .eq("seeker_id", user.id)
+            .eq("status", "ended")
+            .order("created_at", { ascending: false })
+            .limit(50);
+          if (sessionsError) console.error("Failed to load sessions:", sessionsError);
+          if (sessions) setAllSessions(sessions as FullSession[]);
+
+          const { data: ratingData, error: ratingsError } = await supabase
+            .from("session_ratings")
+            .select("session_id, rating")
+            .eq("user_id", user.id);
+          if (ratingsError) console.error("Failed to load ratings:", ratingsError);
+          if (ratingData) setRatings(ratingData as RatingRow[]);
+        }
+
+        setLoading(false);
+      } catch (err) {
+        console.error("Dashboard load error:", err);
+        setLoading(false);
       }
-
-      setLoading(false);
     };
     load();
   }, [navigate]);
