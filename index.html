@@ -6,6 +6,12 @@
     <title>Cor ad Cor</title>
     <meta name="description" content="Cor ad Cor is a private room for journaling, reflection, and optional peer support.">
     <meta name="author" content="Cor ad Cor" />
+    <script>
+      const redirectPath = new URLSearchParams(window.location.search).get("redirect");
+      if (redirectPath) {
+        window.history.replaceState(null, "", redirectPath);
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
