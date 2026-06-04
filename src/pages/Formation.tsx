@@ -52,7 +52,7 @@ const Formation = () => {
       if (data) {
         setCompletedSteps(new Set(data.steps_completed || []));
         setBotPassed(data.bot_passed || false);
-        setScore(data.score || 0);
+        setScore(data.current_score || 0);
         const qa = (data.quiz_answers as Record<string, { attempts: number; points: number }>) || {};
         setQuizAnswers(qa);
 
@@ -84,7 +84,7 @@ const Formation = () => {
         const payload = {
           steps_completed: stepsArray,
           bot_passed: passed,
-          score: newScore,
+          current_score: newScore,
           quiz_answers: newAnswers,
           badge_earned_at: passed ? new Date().toISOString() : null,
         };

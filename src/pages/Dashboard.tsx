@@ -32,7 +32,7 @@ interface RatingRow {
 
 interface FormationStep {
   steps_completed: string[];
-  score: number | null;
+  current_score: number | null;
 }
 
 const Dashboard = () => {
@@ -74,7 +74,7 @@ const Dashboard = () => {
         if (userRole === "listener") {
           const { data: progress, error: progressError } = await supabase
             .from("formation_progress")
-            .select("bot_passed, badge_earned_at, steps_completed, score")
+            .select("bot_passed, badge_earned_at, steps_completed, current_score")
             .eq("user_id", user.id)
             .maybeSingle();
 
@@ -85,7 +85,7 @@ const Dashboard = () => {
             setCertifiedAt(progress.badge_earned_at);
           }
           if (progress) {
-            setFormationProgress({ steps_completed: progress.steps_completed || [], score: progress.score });
+            setFormationProgress({ steps_completed: progress.steps_completed || [], current_score: progress.current_score });
           }
 
           const { count, error: countError } = await supabase
@@ -398,7 +398,7 @@ function ListenerView({
           <h2 className="font-display text-[24px] leading-tight mb-2">{t("dashboard.formationProgress")}</h2>
           <div className="flex items-center gap-1">
             {Array.from({ length: TOTAL_FORMATION_STEPS }, (_, i) => {
-              const stepKey = `step${i + 1}`;
+              const stepKey = `step-${i + 1}`;
               const done = formationProgress.steps_completed.includes(stepKey);
               return (
                 <div key={i} className="flex items-center gap-1">
@@ -412,9 +412,9 @@ function ListenerView({
               );
             })}
           </div>
-          {formationProgress.score != null && (
+          {formationProgress.current_score != null && (
             <p className="font-body text-[11px] text-muted-foreground mt-1">
-              {t("formation.score")}: {formationProgress.score} / 46
+              {t("formation.score")}: {formationProgress.current_score} / 46
             </p>
           )}
           <div className="mt-2">

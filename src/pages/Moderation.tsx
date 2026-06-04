@@ -272,7 +272,7 @@ const Moderation = () => {
 
     const { data: formation } = await supabase
       .from("formation_progress")
-      .select("score, badge_earned_at")
+      .select("current_score, badge_earned_at")
       .eq("user_id", listenerId)
       .maybeSingle();
 
@@ -301,7 +301,7 @@ const Moderation = () => {
       username: profile?.username || null,
       bio: profile?.bio || null,
       created_at: profile?.created_at || null,
-      formationScore: formation?.score ?? null,
+      formationScore: formation?.current_score ?? null,
       badgeDate: formation?.badge_earned_at || null,
       sessionCount: sessionIds.length,
       evalFlags: allFlags,
