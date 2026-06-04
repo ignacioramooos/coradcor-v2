@@ -12,6 +12,7 @@ import { useRandomQuote, FALLBACK_QUOTES, type Quote } from "@/hooks/use-quote";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type LayoutItem = { i: string; x: number; y: number; w: number; h: number; minW?: number; maxW?: number; minH?: number; maxH?: number };
+type WidgetConfig = Record<string, unknown>;
 
 interface DashboardWidget {
   id: string;
@@ -20,7 +21,17 @@ interface DashboardWidget {
   position_y: number;
   width: number;
   height: number;
-  config: Record<string, any>;
+  config: WidgetConfig;
+}
+
+interface DashboardWidgetRow {
+  id: string;
+  type: string;
+  position_x: number | null;
+  position_y: number | null;
+  width: number | null;
+  height: number | null;
+  config: WidgetConfig | null;
 }
 
 const PRESET_LAYOUTS: Record<string, { type: WidgetType; x: number; y: number; w: number; h: number }[]> = {
@@ -53,6 +64,7 @@ const DashboardRoom = () => {
   const [containerWidth, setContainerWidth] = useState(1200);
   const [widgets, setWidgets] = useState<DashboardWidget[]>([]);
   const [loading, setLoading] = useState(true);
+  const [roomError, setRoomError] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const { bgUrl, bgIntensity } = useAppearance();
@@ -83,22 +95,30 @@ const DashboardRoom = () => {
   }, [loading]);
 
   const loadWidgets = useCallback(async (uid: string) => {
-    const { data } = await supabase
+    setRoomError("");
+    const { data, error } = await supabase
       .from("dashboard_widgets")
       .select("*")
       .eq("user_id", uid)
       .order("created_at", { ascending: true });
 
+    if (error) {
+      console.error("Failed to load room widgets:", error);
+      setRoomError("We could not open your room. Please try again.");
+      setLoading(false);
+      return;
+    }
+
     if (data) {
       setWidgets(
-        data.map((d: any) => ({
+        (data as DashboardWidgetRow[]).map((d) => ({
           id: d.id,
           type: d.type,
           position_x: d.position_x ?? 0,
           position_y: d.position_y ?? 0,
           width: d.width ?? 2,
           height: d.height ?? 2,
-          config: (d.config as Record<string, any>) || {},
+          config: d.config || {},
         }))
       );
     }
@@ -115,8 +135,19 @@ const DashboardRoom = () => {
     init();
   }, [navigate, loadWidgets]);
 
+  useEffect(() => {
+    if (!paletteOpen) {
+      document.body.style.pointerEvents = "";
+    }
+
+    return () => {
+      document.body.style.pointerEvents = "";
+    };
+  }, [paletteOpen]);
+
   const addWidget = async (type: WidgetType) => {
     if (!userId) return;
+    setRoomError("");
     const maxY = widgets.reduce((max, w) => Math.max(max, w.position_y + w.height), 0);
     const { data, error } = await supabase
       .from("dashboard_widgets")
@@ -128,21 +159,28 @@ const DashboardRoom = () => {
         width: 2,
         height: 2,
         config: {},
-      } as any)
+      })
       .select()
       .single();
 
+    if (error) {
+      console.error("Failed to add room widget:", error);
+      setRoomError("That widget could not be added. Please try again.");
+      return;
+    }
+
     if (!error && data) {
+      const row = data as DashboardWidgetRow;
       setWidgets((prev) => [
         ...prev,
         {
-          id: (data as any).id,
+          id: row.id,
           type,
           position_x: 0,
           position_y: maxY,
           width: 2,
           height: 2,
-          config: {},
+          config: row.config || {},
         },
       ]);
     }
@@ -151,10 +189,11 @@ const DashboardRoom = () => {
 
   const applyPreset = async (preset: "calm" | "focused" | "expressive" | "steady") => {
     if (!userId) return;
+    setRoomError("");
     const items = PRESET_LAYOUTS[preset];
     const inserts = items.map((item) => ({
       user_id: userId,
-      type: item.type as any,
+      type: item.type,
       position_x: item.x,
       position_y: item.y,
       width: item.w,
@@ -162,14 +201,20 @@ const DashboardRoom = () => {
       config: {},
     }));
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("dashboard_widgets")
-      .insert(inserts as any)
+      .insert(inserts)
       .select();
+
+    if (error) {
+      console.error("Failed to apply room preset:", error);
+      setRoomError("That room preset could not be created. Please try again.");
+      return;
+    }
 
     if (data) {
       setWidgets(
-        (data as any[]).map((d) => ({
+        (data as DashboardWidgetRow[]).map((d) => ({
           id: d.id,
           type: d.type,
           position_x: d.position_x,
@@ -183,7 +228,7 @@ const DashboardRoom = () => {
   };
 
   const onLayoutChange = useCallback(
-    (layout: readonly LayoutItem[], _layouts: any) => {
+    (layout: readonly LayoutItem[]) => {
       layout.forEach((item) => {
         const widget = widgets.find((w) => w.id === item.i);
         if (
@@ -202,7 +247,11 @@ const DashboardRoom = () => {
               height: item.h,
             })
             .eq("id", item.i)
-            .then();
+            .then(({ error }) => {
+              if (error) {
+                console.error("Failed to save room widget layout:", error);
+              }
+            });
         }
       });
 
@@ -262,7 +311,7 @@ const DashboardRoom = () => {
       )}
 
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 bg-background border-b border-muted">
+      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 bg-background border-b border-muted pointer-events-auto">
         <EchoLogo />
         <div className="flex items-center gap-4">
           <button
@@ -381,7 +430,21 @@ const DashboardRoom = () => {
       </header>
 
       {/* Content */}
-      <main ref={containerRef} className="flex-1 pt-[65px] px-4">
+      <main ref={containerRef} className="relative z-10 flex-1 pt-[65px] px-4 pointer-events-auto">
+        {roomError && (
+          <div className="mx-auto mt-4 flex max-w-[560px] items-center justify-between gap-4 border border-foreground bg-background px-4 py-3">
+            <p className="font-body text-[12px] text-foreground">{roomError}</p>
+            {userId && (
+              <button
+                type="button"
+                onClick={() => loadWidgets(userId)}
+                className="shrink-0 font-body text-[11px] text-muted-foreground underline hover:text-foreground"
+              >
+                retry
+              </button>
+            )}
+          </div>
+        )}
         {widgets.length === 0 ? (
           <div className="h-[calc(100vh-65px)]">
             <RoomEmptyState onSelectPreset={applyPreset} />

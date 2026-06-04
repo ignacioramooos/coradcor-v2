@@ -23,7 +23,7 @@ interface WidgetPaletteProps {
 
 const WidgetPalette = ({ open, onOpenChange, onAdd }: WidgetPaletteProps) => {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
       <SheetContent side="right" className="w-[320px] bg-background border-l border-foreground p-0">
         <SheetHeader className="p-6 pb-4">
           <SheetTitle className="font-display italic text-[20px] text-foreground">
