@@ -153,7 +153,7 @@ const DashboardRoom = () => {
       .from("dashboard_widgets")
       .insert({
         user_id: userId,
-        type: type as any,
+        type,
         position_x: 0,
         position_y: maxY,
         width: 2,

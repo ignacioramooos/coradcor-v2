@@ -62,7 +62,7 @@ const AppInner = () => {
           {/* Dashboards */}
           <Route path="/dashboard/seeker" element={<ProtectedRoute allow={["seeker"]}><SeekerDashboard /></ProtectedRoute>} />
           <Route path="/dashboard/listener" element={<ProtectedRoute allow={["listener"]}><ListenerDashboard /></ProtectedRoute>} />
-          <Route path="/dashboard/room" element={<ProtectedRoute allow={["seeker"]}><DashboardRoom /></ProtectedRoute>} />
+          <Route path="/dashboard/room" element={<ProtectedRoute><DashboardRoom /></ProtectedRoute>} />
           <Route path="/dashboard/journal" element={<ProtectedRoute allow={["seeker"]}><Journal /></ProtectedRoute>} />
           <Route path="/dashboard/shelf" element={<ProtectedRoute allow={["seeker"]}><MemoryShelfPage /></ProtectedRoute>} />
           <Route path="/dashboard/patterns" element={<ProtectedRoute allow={["seeker"]}><PatternsPage /></ProtectedRoute>} />
