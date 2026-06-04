@@ -1,0 +1,15 @@
+/* TEAM */
+
+Founder, creator, and maintainer: Juan Ignacio Ramos
+Also known as: Ignacio Ramos
+Location: Montevideo, Uruguay
+Context: Aspiring aerospace engineer from Montevideo
+Project: Cor ad Cor
+GitHub: https://github.com/ignacioramooos
+
+/* SITE */
+
+Name: Cor ad Cor
+Meaning: Heart to heart
+Purpose: A private room for journaling, reflection, and optional peer support.
+Status: Active development
