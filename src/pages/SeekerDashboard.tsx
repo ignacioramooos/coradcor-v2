@@ -104,6 +104,9 @@ const SeekerDashboard = () => {
           status: "pending",
           title: selectedTopics.slice(0, 2).join(", "),
           topic: firstMessage.trim(),
+          opening_message: firstMessage.trim(),
+          topics: selectedTopics,
+          requested_language: selectedLang,
         })
         .select()
         .single();

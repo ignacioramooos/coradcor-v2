@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { formatSignupError } from "@/lib/auth-errors";
 import { AuthShell } from "@/components/echo/AuthShell";
 import { EchoButton } from "@/components/echo/EchoButton";
 import { EchoInput } from "@/components/echo/EchoInput";
@@ -39,7 +40,7 @@ const Signup = () => {
     });
 
     if (signUpError) {
-      setError(signUpError.message);
+      setError(formatSignupError(signUpError));
       setLoading(false);
       return;
     }

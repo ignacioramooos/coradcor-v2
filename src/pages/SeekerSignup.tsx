@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { formatSignupError } from "@/lib/auth-errors";
 import { createProfileForRole } from "@/lib/profiles";
 import { AuthShell } from "@/components/echo/AuthShell";
 import { EchoButton } from "@/components/echo/EchoButton";
@@ -72,7 +73,7 @@ const SeekerSignup = () => {
     console.log('[SeekerSignup] SignUp response:', { user: signUpData.user?.id, error: signUpError });
 
     if (signUpError) {
-      setError(signUpError.message);
+      setError(formatSignupError(signUpError));
       setLoading(false);
       captchaRef.current?.resetCaptcha();
       setCaptchaToken(null);

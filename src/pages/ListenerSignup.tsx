@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { formatSignupError } from "@/lib/auth-errors";
 import { createProfileForRole } from "@/lib/profiles";
 import Step1BasicInfo from "@/components/echo/signup/Step1BasicInfo";
 import Step2Profile from "@/components/echo/signup/Step2Profile";
@@ -70,7 +71,7 @@ const ListenerSignup = () => {
 
     console.log('[ListenerSignup] SignUp response:', { user: signUpData.user?.id, error: authErr });
 
-    if (authErr) { setError(authErr.message); setLoading(false); return; }
+    if (authErr) { setError(formatSignupError(authErr)); setLoading(false); return; }
 
     if (signUpData.user && signUpData.session) {
       try {

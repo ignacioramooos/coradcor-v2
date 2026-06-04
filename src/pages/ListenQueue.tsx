@@ -9,6 +9,9 @@ interface WaitingSession {
   id: string;
   title: string;
   topic: string;
+  opening_message: string | null;
+  topics: string[] | null;
+  requested_language: string | null;
   created_at: string;
 }
 
@@ -24,7 +27,7 @@ const ListenQueue = () => {
   const loadSessions = async () => {
     const { data } = await db
       .from("chat_requests")
-      .select("id, title, topic, created_at")
+      .select("id, title, topic, opening_message, topics, requested_language, created_at")
       .eq("status", "pending")
       .order("created_at", { ascending: true });
 
@@ -150,8 +153,12 @@ const ListenQueue = () => {
                   <span className="font-body text-[10px] text-muted-foreground">pending</span>
                 </div>
                 <p className="font-body text-[13px] text-foreground truncate">{s.title}</p>
+                <p className="font-body text-[10px] text-muted-foreground truncate">
+                  {(s.topics && s.topics.length > 0 ? s.topics.join(", ") : "General")}
+                  {s.requested_language ? ` · ${s.requested_language}` : ""}
+                </p>
                 <p className="font-body text-[12px] text-muted-foreground truncate">
-                  {s.topic}
+                  {s.opening_message || s.topic}
                 </p>
               </div>
               <EchoButton

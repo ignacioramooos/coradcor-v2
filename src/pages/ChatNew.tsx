@@ -104,6 +104,9 @@ const ChatNew = () => {
         seeker_id: userId,
         title: title.trim(),
         topic: topic.trim(),
+        opening_message: topic.trim(),
+        topics: [title.trim()],
+        requested_language: "English",
         status: "pending",
       })
       .select("id, session_id, status")

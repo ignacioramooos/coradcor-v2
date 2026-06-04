@@ -179,33 +179,42 @@ export type Database = {
           created_at: string
           id: string
           listener_id: string | null
+          opening_message: string | null
+          requested_language: string | null
           seeker_id: string
           session_id: string | null
           status: string
           title: string
           topic: string
+          topics: string[]
           updated_at: string
         }
         Insert: {
           created_at?: string
           id?: string
           listener_id?: string | null
+          opening_message?: string | null
+          requested_language?: string | null
           seeker_id: string
           session_id?: string | null
           status?: string
           title: string
           topic: string
+          topics?: string[]
           updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
           listener_id?: string | null
+          opening_message?: string | null
+          requested_language?: string | null
           seeker_id?: string
           session_id?: string | null
           status?: string
           title?: string
           topic?: string
+          topics?: string[]
           updated_at?: string
         }
         Relationships: [
@@ -263,23 +272,29 @@ export type Database = {
       formation_progress: {
         Row: {
           badge_earned_at: string | null
+          created_at: string
           bot_passed: boolean | null
           current_score: number | null
           steps_completed: string[] | null
+          updated_at: string
           user_id: string
         }
         Insert: {
           badge_earned_at?: string | null
+          created_at?: string
           bot_passed?: boolean | null
           current_score?: number | null
           steps_completed?: string[] | null
+          updated_at?: string
           user_id: string
         }
         Update: {
           badge_earned_at?: string | null
+          created_at?: string
           bot_passed?: boolean | null
           current_score?: number | null
           steps_completed?: string[] | null
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -514,6 +529,8 @@ export type Database = {
         Row: {
           created_at: string | null
           ended_at: string | null
+          extend_votes: string[]
+          extensions_used: number
           flag_reason: string | null
           flagged: boolean | null
           id: string
@@ -523,12 +540,15 @@ export type Database = {
           seeker_id: string | null
           seeker_rating: number | null
           status: string | null
+          timer_end_at: string | null
           topic_snippet: string | null
           topics: string[] | null
         }
         Insert: {
           created_at?: string | null
           ended_at?: string | null
+          extend_votes?: string[]
+          extensions_used?: number
           flag_reason?: string | null
           flagged?: boolean | null
           id?: string
@@ -538,12 +558,15 @@ export type Database = {
           seeker_id?: string | null
           seeker_rating?: number | null
           status?: string | null
+          timer_end_at?: string | null
           topic_snippet?: string | null
           topics?: string[] | null
         }
         Update: {
           created_at?: string | null
           ended_at?: string | null
+          extend_votes?: string[]
+          extensions_used?: number
           flag_reason?: string | null
           flagged?: boolean | null
           id?: string
@@ -553,6 +576,7 @@ export type Database = {
           seeker_id?: string | null
           seeker_rating?: number | null
           status?: string | null
+          timer_end_at?: string | null
           topic_snippet?: string | null
           topics?: string[] | null
         }
