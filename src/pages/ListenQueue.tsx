@@ -62,7 +62,7 @@ const ListenQueue = () => {
     check();
 
     const channel = supabase
-      .channel("waiting-sessions")
+      .channel("waiting-sessions", { config: { private: true } })
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_requests" }, () => loadSessions())
       .subscribe();
 

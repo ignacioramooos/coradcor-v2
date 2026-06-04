@@ -38,7 +38,7 @@ export function useRealtimeMessages(sessionId: string | undefined) {
   useEffect(() => {
     if (!sessionId) return;
     const channel = supabase
-      .channel(`messages:${sessionId}`)
+      .channel(`messages:${sessionId}`, { config: { private: true } })
       .on(
         "postgres_changes",
         {
@@ -108,7 +108,7 @@ export function useRealtimeSession(sessionId: string | undefined) {
   useEffect(() => {
     if (!sessionId) return;
     const channel = supabase
-      .channel(`session:${sessionId}`)
+      .channel(`session:${sessionId}`, { config: { private: true } })
       .on(
         "postgres_changes",
         {

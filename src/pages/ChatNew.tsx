@@ -67,7 +67,7 @@ const ChatNew = () => {
     if (!request?.id) return;
 
     const channel = supabase
-      .channel(`chat-request:${request.id}`)
+      .channel(`chat-request:${request.id}`, { config: { private: true } })
       .on(
         "postgres_changes",
         {
