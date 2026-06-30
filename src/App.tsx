@@ -84,6 +84,14 @@ const AppInner = () => {
             <Route path="/dashboard/breathe" element={<ProtectedRoute><Breathe /></ProtectedRoute>} />
             <Route path="/dashboard" element={<ProtectedRoute><RoleRedirect /></ProtectedRoute>} />
 
+            {/* Legacy / shorthand aliases */}
+            <Route path="/journal" element={<Navigate to="/dashboard/journal" replace />} />
+            <Route path="/shelf" element={<Navigate to="/dashboard/shelf" replace />} />
+            <Route path="/memory-shelf" element={<Navigate to="/dashboard/shelf" replace />} />
+            <Route path="/patterns" element={<Navigate to="/dashboard/patterns" replace />} />
+            <Route path="/breathe" element={<Navigate to="/dashboard/breathe" replace />} />
+            <Route path="/room" element={<Navigate to="/dashboard/room" replace />} />
+
             <Route path="/formation" element={<ProtectedRoute allow={["listener"]}><Formation /></ProtectedRoute>} />
             <Route path="/listen" element={<ProtectedRoute allow={["listener"]}><ListenQueue /></ProtectedRoute>} />
 
