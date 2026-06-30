@@ -266,6 +266,21 @@ const DashboardRoom = () => {
     [widgets]
   );
 
+  const removeWidget = useCallback(
+    async (id: string) => {
+      const prev = widgets;
+      // optimistic update — vanish immediately
+      setWidgets((current) => current.filter((w) => w.id !== id));
+      const { error } = await supabase.from("dashboard_widgets").delete().eq("id", id);
+      if (error) {
+        console.error("Failed to remove widget:", error);
+        setRoomError("That widget could not be removed. It will return on next reload.");
+        setWidgets(prev);
+      }
+    },
+    [widgets]
+  );
+
   const gridLayout: LayoutItem[] = widgets.map((w) => ({
     i: w.id,
     x: w.position_x,
