@@ -227,6 +227,42 @@ export type Database = {
           },
         ]
       }
+      dashboard_widgets: {
+        Row: {
+          config: Json | null
+          created_at: string | null
+          height: number
+          id: string
+          position_x: number
+          position_y: number
+          type: string
+          user_id: string
+          width: number
+        }
+        Insert: {
+          config?: Json | null
+          created_at?: string | null
+          height?: number
+          id?: string
+          position_x?: number
+          position_y?: number
+          type: string
+          user_id: string
+          width?: number
+        }
+        Update: {
+          config?: Json | null
+          created_at?: string | null
+          height?: number
+          id?: string
+          position_x?: number
+          position_y?: number
+          type?: string
+          user_id?: string
+          width?: number
+        }
+        Relationships: []
+      }
       evaluations: {
         Row: {
           flags_checked: string[] | null
@@ -272,8 +308,8 @@ export type Database = {
       formation_progress: {
         Row: {
           badge_earned_at: string | null
-          created_at: string
           bot_passed: boolean | null
+          created_at: string
           current_score: number | null
           steps_completed: string[] | null
           updated_at: string
@@ -281,8 +317,8 @@ export type Database = {
         }
         Insert: {
           badge_earned_at?: string | null
-          created_at?: string
           bot_passed?: boolean | null
+          created_at?: string
           current_score?: number | null
           steps_completed?: string[] | null
           updated_at?: string
@@ -290,8 +326,8 @@ export type Database = {
         }
         Update: {
           badge_earned_at?: string | null
-          created_at?: string
           bot_passed?: boolean | null
+          created_at?: string
           current_score?: number | null
           steps_completed?: string[] | null
           updated_at?: string
