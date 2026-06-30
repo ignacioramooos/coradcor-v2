@@ -272,26 +272,18 @@ const ChatRoom = () => {
       )}
 
       {/* Main chat area: messages + optional advisor */}
-      <div
-        className="flex flex-1 min-h-0 relative"
-        style={{ maxHeight: "calc(100vh - 180px)" }}
-      >
+      <div className="flex flex-1 min-h-0 relative">
         {/* Crisis info overlay */}
         {showCrisisInfo && <CrisisInfoOverlay onClose={() => setShowCrisisInfo(false)} />}
 
-        {/* Messages container with isolated scroll */}
-        <div className="flex-1 min-w-0 overflow-hidden flex flex-col">
-          <div
-            className="flex-1 overflow-y-auto"
-            style={{ overscrollBehavior: "contain" }}
-          >
-            <ChatMessages
-              messages={messages}
-              userId={userId}
-              isWaiting={isWaiting}
-              isFocusMode={isFocusMode}
-            />
-          </div>
+        {/* Messages container — single scroll surface lives inside ChatMessages */}
+        <div className="flex-1 min-w-0 flex flex-col min-h-0">
+          <ChatMessages
+            messages={messages}
+            userId={userId}
+            isWaiting={isWaiting}
+            isFocusMode={isFocusMode}
+          />
         </div>
 
         {/* Listener-only advisor panel */}
