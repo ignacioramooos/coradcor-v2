@@ -437,7 +437,7 @@ const DashboardRoom = () => {
 
           <button
             onClick={() => setPaletteOpen(true)}
-            className="font-body text-[12px] border border-foreground px-4 py-1.5 text-foreground hover:bg-foreground hover:text-background transition-colors duration-150"
+            className="font-body text-[12px] rounded-full bg-primary text-primary-foreground px-4 py-1.5 hover:opacity-90 transition-opacity duration-150 shadow-sm"
           >
             + Add widget
           </button>
@@ -447,13 +447,13 @@ const DashboardRoom = () => {
       {/* Content */}
       <main ref={containerRef} className="relative z-10 flex-1 pt-[65px] px-4 pointer-events-auto">
         {roomError && (
-          <div className="mx-auto mt-4 flex max-w-[560px] items-center justify-between gap-4 border border-foreground bg-background px-4 py-3">
+          <div className="mx-auto mt-4 flex max-w-[560px] items-center justify-between gap-4 rounded-xl border border-border bg-card/80 px-4 py-3 shadow-sm">
             <p className="font-body text-[12px] text-foreground">{roomError}</p>
             {userId && (
               <button
                 type="button"
                 onClick={() => loadWidgets(userId)}
-                className="shrink-0 font-body text-[11px] text-muted-foreground underline hover:text-foreground"
+                className="shrink-0 font-body text-[11px] text-primary underline hover:opacity-80"
               >
                 retry
               </button>
@@ -478,9 +478,14 @@ const DashboardRoom = () => {
             {widgets.map((w) => (
               <div
                 key={w.id}
-                className="border border-foreground bg-background animate-in fade-in duration-150"
+                className="rounded-2xl border border-border bg-card/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden animate-in fade-in duration-150"
               >
-                <RoomWidget id={w.id} type={w.type} config={w.config} />
+                <RoomWidget
+                  id={w.id}
+                  type={w.type}
+                  config={w.config}
+                  onRemove={() => removeWidget(w.id)}
+                />
               </div>
             ))}
           </ResponsiveGridLayout>
