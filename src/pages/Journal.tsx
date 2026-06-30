@@ -287,9 +287,13 @@ const Journal = () => {
                 </button>
                 <button
                   onClick={handleDeleteEntry}
-                  className="font-body text-[11px] text-muted-foreground underline hover:text-foreground transition-colors duration-150"
+                  className={`font-body text-[11px] underline transition-colors duration-150 ${
+                    deletingId === viewingEntry.id
+                      ? "text-destructive hover:text-destructive/80"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
                 >
-                  Delete this entry
+                  {deletingId === viewingEntry.id ? "Click again to confirm" : "Delete this entry"}
                 </button>
               </div>
             </div>
@@ -347,12 +351,17 @@ const Journal = () => {
                   </div>
                 </div>
               ) : (
-                /* Save button */
-                <div className="flex justify-end mt-8">
+                /* Save button + char counter */
+                <div className="flex items-center justify-between mt-8">
+                  <p className={`font-body text-[10px] tabular-nums ${
+                    content.length > MAX_CHARS ? "text-destructive" : "text-muted-foreground"
+                  }`}>
+                    {content.length > 0 && `${content.length.toLocaleString()} / ${MAX_CHARS.toLocaleString()}`}
+                  </p>
                   <button
                     onClick={handleSave}
-                    disabled={!content.trim() || saving}
-                    className="font-body text-[12px] bg-foreground text-background px-5 py-2 hover:opacity-80 transition-opacity duration-150 disabled:opacity-30"
+                    disabled={!content.trim() || saving || content.length > MAX_CHARS}
+                    className="font-body text-[12px] bg-foreground text-background px-5 py-2 hover:opacity-80 transition-opacity duration-150 disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     {saving ? "Saving…" : "Save"}
                   </button>
