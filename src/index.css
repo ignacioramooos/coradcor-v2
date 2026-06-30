@@ -4,101 +4,105 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 0%;
+    --background: 36 38% 96%;
+    --foreground: 22 22% 17%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 0%;
+    --card: 42 38% 98%;
+    --card-foreground: 22 22% 17%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 0%;
+    --popover: 42 38% 98%;
+    --popover-foreground: 22 22% 17%;
 
-    --primary: 0 0% 0%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 145 23% 22%;
+    --primary-foreground: 42 38% 98%;
 
-    --secondary: 0 0% 95%;
-    --secondary-foreground: 0 0% 0%;
+    --secondary: 32 31% 91%;
+    --secondary-foreground: 22 22% 17%;
 
-    --muted: 0 0% 95%;
-    --muted-foreground: 0 0% 53%;
+    --muted: 34 26% 90%;
+    --muted-foreground: 28 14% 39%;
 
-    --accent: 0 0% 95%;
-    --accent-foreground: 0 0% 0%;
+    --accent: 30 24% 87%;
+    --accent-foreground: 22 22% 17%;
 
-    --destructive: 0 0% 0%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 8 61% 42%;
+    --destructive-foreground: 42 38% 98%;
 
-    --border: 0 0% 0%;
-    --input: 0 0% 0%;
-    --ring: 0 0% 0%;
+    --border: 28 20% 71%;
+    --input: 28 20% 71%;
+    --ring: 145 23% 22%;
 
-    --radius: 0px;
+    --radius: 18px;
 
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 0 0% 0%;
-    --sidebar-primary: 0 0% 0%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 95%;
-    --sidebar-accent-foreground: 0 0% 0%;
-    --sidebar-border: 0 0% 0%;
-    --sidebar-ring: 0 0% 0%;
+    --sidebar-background: 42 38% 98%;
+    --sidebar-foreground: 22 22% 17%;
+    --sidebar-primary: 145 23% 22%;
+    --sidebar-primary-foreground: 42 38% 98%;
+    --sidebar-accent: 34 26% 90%;
+    --sidebar-accent-foreground: 22 22% 17%;
+    --sidebar-border: 28 20% 71%;
+    --sidebar-ring: 145 23% 22%;
 
     --font-display: 'Cormorant Garamond', serif;
     --font-body: 'DM Mono', monospace;
   }
 
   [data-theme="dark"] {
-    --background: 0 0% 0%;
-    --foreground: 0 0% 100%;
+    --background: 152 18% 10%;
+    --foreground: 41 30% 94%;
 
-    --card: 0 0% 0%;
-    --card-foreground: 0 0% 100%;
+    --card: 152 18% 13%;
+    --card-foreground: 41 30% 94%;
 
-    --popover: 0 0% 0%;
-    --popover-foreground: 0 0% 100%;
+    --popover: 152 18% 13%;
+    --popover-foreground: 41 30% 94%;
 
-    --primary: 0 0% 100%;
-    --primary-foreground: 0 0% 0%;
+    --primary: 41 30% 94%;
+    --primary-foreground: 152 18% 10%;
 
-    --secondary: 0 0% 10%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 151 11% 18%;
+    --secondary-foreground: 41 30% 94%;
 
-    --muted: 0 0% 10%;
-    --muted-foreground: 0 0% 53%;
+    --muted: 151 11% 18%;
+    --muted-foreground: 34 15% 69%;
 
-    --accent: 0 0% 10%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 151 12% 22%;
+    --accent-foreground: 41 30% 94%;
 
-    --destructive: 0 0% 100%;
-    --destructive-foreground: 0 0% 0%;
+    --destructive: 6 65% 58%;
+    --destructive-foreground: 152 18% 10%;
 
-    --border: 0 0% 100%;
-    --input: 0 0% 100%;
-    --ring: 0 0% 100%;
+    --border: 150 11% 28%;
+    --input: 150 11% 28%;
+    --ring: 41 30% 94%;
 
-    --sidebar-background: 0 0% 0%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 0 0% 100%;
-    --sidebar-primary-foreground: 0 0% 0%;
-    --sidebar-accent: 0 0% 10%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 0 0% 100%;
-    --sidebar-ring: 0 0% 100%;
+    --sidebar-background: 152 18% 12%;
+    --sidebar-foreground: 41 30% 94%;
+    --sidebar-primary: 41 30% 94%;
+    --sidebar-primary-foreground: 152 18% 10%;
+    --sidebar-accent: 151 12% 22%;
+    --sidebar-accent-foreground: 41 30% 94%;
+    --sidebar-border: 150 11% 28%;
+    --sidebar-ring: 41 30% 94%;
   }
 }
 
 @layer base {
   * {
     @apply border-border;
-    border-radius: 0 !important;
   }
 
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
     font-size: 14px;
-    line-height: 1.6;
+    line-height: 1.65;
     -webkit-font-smoothing: antialiased;
+    background-image:
+      radial-gradient(circle at top, hsl(40 35% 99% / 0.98), transparent 38%),
+      radial-gradient(circle at 85% 18%, hsl(34 31% 90% / 0.44), transparent 24%),
+      linear-gradient(180deg, hsl(var(--background)), hsl(34 30% 93%));
+    background-attachment: fixed;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -112,18 +116,63 @@
   select {
     font: inherit;
   }
+
+  ::selection {
+    background: hsl(145 23% 22% / 0.16);
+  }
 }
 
 @layer utilities {
   .echo-fade {
-    transition: opacity 150ms ease;
+    transition:
+      opacity 160ms ease,
+      transform 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      box-shadow 160ms ease;
   }
+
   .echo-fade:hover {
-    opacity: 0.7;
+    opacity: 0.88;
+    transform: translateY(-1px);
+  }
+
+  .echo-paper {
+    background: linear-gradient(180deg, hsl(42 38% 98%), hsl(36 32% 95%));
+    box-shadow:
+      0 12px 30px -20px hsl(22 23% 20% / 0.4),
+      0 2px 0 hsl(42 28% 99% / 0.9) inset;
+  }
+
+  .echo-card-shadow {
+    box-shadow:
+      0 20px 45px -28px hsl(22 23% 20% / 0.4),
+      0 2px 0 hsl(42 28% 99% / 0.8) inset;
+  }
+
+  .echo-widget {
+    background: linear-gradient(180deg, hsl(42 38% 99%), hsl(38 34% 96%));
+    box-shadow:
+      0 10px 24px -16px hsl(22 23% 20% / 0.35),
+      0 1px 0 hsl(42 28% 100% / 0.9) inset;
+    border: 1px solid hsl(28 20% 86%);
+    border-radius: 24px;
+    overflow: hidden;
+  }
+
+  .echo-forest-panel {
+    background:
+      radial-gradient(circle at top right, hsl(145 20% 30%), transparent 30%),
+      linear-gradient(135deg, hsl(145 23% 19%), hsl(155 18% 16%));
+    box-shadow: 0 28px 70px -36px hsl(145 23% 12% / 0.65);
+  }
+
+  .echo-desk-glow {
+    background: radial-gradient(circle at 50% 35%, hsl(38 40% 97%), hsl(36 31% 89%) 60%, transparent 80%);
   }
 }
 
-/* Keep widget body copy on the landing-page body font without overriding heading styles */
 .react-grid-item {
   font-family: var(--font-body);
 }
