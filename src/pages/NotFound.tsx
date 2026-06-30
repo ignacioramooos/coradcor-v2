@@ -1,21 +1,40 @@
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { EchoButton } from "@/components/echo/EchoButton";
 
 const NotFound = () => {
   const location = useLocation();
 
   useEffect(() => {
-    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
+    if (import.meta.env.DEV) {
+      console.warn("404:", location.pathname);
+    }
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
-        <a href="/" className="text-primary underline hover:text-primary/90">
-          Return to Home
-        </a>
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="echo-paper w-full max-w-[440px] rounded-[var(--radius)] border border-border/70 px-7 py-10 text-center">
+        <p className="font-body text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
+          Nothing here
+        </p>
+        <h1 className="mt-5 font-display text-[44px] italic leading-none text-foreground">
+          404
+        </h1>
+        <p className="mt-5 font-display text-[18px] italic leading-[1.4] text-foreground">
+          This page hasn't been written yet.
+        </p>
+        <p className="mt-3 font-body text-[12px] leading-6 text-muted-foreground">
+          The path <span className="font-mono text-foreground/80">{location.pathname}</span> doesn't exist —
+          maybe a typo, maybe a path that quietly moved.
+        </p>
+        <div className="mt-7 flex flex-col items-stretch gap-2 sm:flex-row sm:justify-center">
+          <EchoButton asChild variant="solid" size="md" className="rounded-full px-6">
+            <Link to="/">Return home</Link>
+          </EchoButton>
+          <EchoButton asChild variant="outline" size="md" className="rounded-full px-6">
+            <Link to="/about">About Cor ad Cor</Link>
+          </EchoButton>
+        </div>
       </div>
     </div>
   );
