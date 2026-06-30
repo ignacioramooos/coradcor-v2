@@ -62,36 +62,29 @@ export default {
       mono: ["DM Mono", "monospace"],
       serif: ["Cormorant Garamond", "serif"],
     },
-    spacing: {
-      "0": "0px",
-      "1": "8px",
-      "2": "16px",
-      "3": "24px",
-      "4": "32px",
-      "5": "40px",
-      "6": "48px",
-      "7": "56px",
-      "8": "64px",
-      "9": "72px",
-      "10": "80px",
-      "px": "1px",
-      "0.5": "4px",
-    },
-    borderRadius: {
-      none: "0px",
-      DEFAULT: "0px",
-      lg: "0px",
-      md: "0px",
-      sm: "0px",
-      full: "0px",
-    },
-    boxShadow: {
-      none: "none",
-      DEFAULT: "none",
-      sm: "none",
-      md: "none",
-      lg: "none",
-      xl: "none",
+    extend: {
+      maxWidth: {
+        echo: "720px",
+      },
+      borderRadius: {
+        lg: "var(--radius)",
+        md: "calc(var(--radius) - 2px)",
+        sm: "calc(var(--radius) - 4px)",
+      },
+      keyframes: {
+        "accordion-down": {
+          from: { height: "0" },
+          to: { height: "var(--radix-accordion-content-height)" },
+        },
+        "accordion-up": {
+          from: { height: "var(--radix-accordion-content-height)" },
+          to: { height: "0" },
+        },
+      },
+      animation: {
+        "accordion-down": "accordion-down 0.2s ease-out",
+        "accordion-up": "accordion-up 0.2s ease-out",
+      },
     },
     extend: {
       maxWidth: {
