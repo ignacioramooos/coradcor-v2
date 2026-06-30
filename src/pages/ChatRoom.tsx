@@ -52,17 +52,24 @@ const ChatRoom = () => {
     getUser();
   }, [navigate]);
 
-  // Start timer when session becomes active
+  // Start timer when session becomes active. Only the listener sets it,
+  // so the two participants don't race on writing timer_end_at.
   useEffect(() => {
-    if (!session || !sessionId) return;
-    if (session.status === "active" && !session.timer_end_at) {
+    if (!session || !sessionId || !userId) return;
+    if (
+      session.status === "active" &&
+      !session.timer_end_at &&
+      session.listener_id === userId
+    ) {
       const endAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
       (async () => {
         try {
+          // Only write if still null — defensive race guard.
           const { error } = await supabase
             .from("sessions")
             .update({ timer_end_at: endAt } as any)
-            .eq("id", sessionId);
+            .eq("id", sessionId)
+            .is("timer_end_at", null);
           if (error) {
             console.error("Failed to start timer:", error);
             toast.error("Failed to start session timer");
@@ -73,34 +80,13 @@ const ChatRoom = () => {
         }
       })();
     }
-  }, [session?.status, session?.timer_end_at, sessionId]);
+  }, [session?.status, session?.timer_end_at, session?.listener_id, sessionId, userId]);
 
-  // Send opening message when session becomes active (for seeker)
+  // Clean up any legacy opening-message hint. The accept_chat_request RPC
+  // inserts the opening message server-side, so the client must NOT re-insert.
   useEffect(() => {
-    if (!session || !userId || !sessionId) return;
-    if (session.status === "active" && session.seeker_id === userId) {
-      const opening = sessionStorage.getItem(`echo-opening-${sessionId}`);
-      if (opening) {
-        sessionStorage.removeItem(`echo-opening-${sessionId}`);
-        (async () => {
-          try {
-            const { error } = await supabase.from("messages").insert({
-              session_id: sessionId,
-              sender_id: userId,
-              content: opening,
-            });
-            if (error) {
-              console.error("Failed to send opening message:", error);
-              toast.error("Failed to send your opening message");
-            }
-          } catch (err) {
-            console.error("Error sending opening message:", err);
-            toast.error("Failed to send your opening message");
-          }
-        })();
-      }
-    }
-  }, [session?.status, session?.seeker_id, userId, sessionId]);
+    if (sessionId) sessionStorage.removeItem(`echo-opening-${sessionId}`);
+  }, [sessionId]);
 
   // Crisis detection
   useEffect(() => {
