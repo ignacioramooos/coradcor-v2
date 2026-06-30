@@ -1,6 +1,5 @@
-import { useRef, useCallback } from "react";
-import { Bold, Italic, Underline } from "lucide-react";
-import { EchoButton } from "@/components/echo/EchoButton";
+import { useRef, useCallback, useEffect } from "react";
+import { Bold, Italic, Underline, Send } from "lucide-react";
 
 interface ChatInputProps {
   input: string;
@@ -15,21 +14,32 @@ const MAX_CHARS = 1000;
 export const ChatInput = ({ input, setInput, sending, onSend, isFocusMode }: ChatInputProps) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const insertFormat = useCallback((prefix: string, suffix: string) => {
-    const ta = textareaRef.current;
-    if (!ta) return;
-    const start = ta.selectionStart;
-    const end = ta.selectionEnd;
-    const selected = input.substring(start, end);
-    const newVal = input.substring(0, start) + prefix + selected + suffix + input.substring(end);
-    if (newVal.length <= MAX_CHARS) {
-      setInput(newVal);
-      setTimeout(() => {
-        ta.focus();
-        ta.setSelectionRange(start + prefix.length, end + prefix.length);
-      }, 0);
-    }
-  }, [input, setInput]);
+  // Auto-focus on mount, after send, and after stream completes.
+  useEffect(() => {
+    textareaRef.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (!sending) textareaRef.current?.focus();
+  }, [sending]);
+
+  const insertFormat = useCallback(
+    (prefix: string, suffix: string) => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      const selected = input.substring(start, end);
+      const newVal = input.substring(0, start) + prefix + selected + suffix + input.substring(end);
+      if (newVal.length <= MAX_CHARS) {
+        setInput(newVal);
+        setTimeout(() => {
+          ta.focus();
+          ta.setSelectionRange(start + prefix.length, end + prefix.length);
+        }, 0);
+      }
+    },
+    [input, setInput]
+  );
 
   const handleTextareaInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;
@@ -42,13 +52,15 @@ export const ChatInput = ({ input, setInput, sending, onSend, isFocusMode }: Cha
     el.style.height = Math.min(el.scrollHeight, maxHeight) + "px";
   };
 
-  const borderColor = isFocusMode ? "border-background/30" : "border-foreground";
+  const borderColor = isFocusMode ? "border-background/30" : "border-border";
   const textColor = isFocusMode ? "text-background" : "text-foreground";
   const mutedColor = isFocusMode ? "text-background/40" : "text-muted-foreground";
-  const bgColor = isFocusMode ? "bg-transparent" : "bg-background";
+  const surface = isFocusMode ? "bg-transparent" : "bg-card/60";
+
+  const canSend = !sending && input.trim().length > 0;
 
   return (
-    <div className={`border-t ${borderColor} flex-shrink-0`}>
+    <div className={`border-t ${borderColor} flex-shrink-0 ${isFocusMode ? "" : "bg-background/60 backdrop-blur-sm"}`}>
       {/* Toolbar + char counter */}
       <div className="mx-auto w-full max-w-echo flex items-center justify-between px-3 pt-2">
         <div className="flex items-center gap-1">
@@ -60,7 +72,8 @@ export const ChatInput = ({ input, setInput, sending, onSend, isFocusMode }: Cha
             <button
               key={btn.title}
               onClick={btn.fn}
-              className={`p-1 border ${borderColor} ${mutedColor} hover:${textColor} echo-fade font-body text-[11px]`}
+              type="button"
+              className={`rounded-md p-1.5 ${mutedColor} hover:bg-muted hover:${textColor} echo-fade font-body text-[11px]`}
               title={btn.title}
             >
               {btn.icon}
@@ -72,32 +85,39 @@ export const ChatInput = ({ input, setInput, sending, onSend, isFocusMode }: Cha
         </span>
       </div>
 
-      <div className="mx-auto w-full max-w-echo flex items-end px-3 pb-2">
-        <textarea
-          ref={textareaRef}
-          value={input}
-          onChange={handleTextareaInput}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              onSend();
-            }
-          }}
-          placeholder="Type a message..."
-          rows={3}
-          className={`flex-1 py-2 font-body text-[13px] leading-relaxed tracking-wide ${textColor} ${bgColor} outline-none resize-none placeholder:${mutedColor}`}
-        />
-        <EchoButton
-          variant="solid"
-          size="sm"
+      <div className="mx-auto w-full max-w-echo flex items-end gap-2 px-3 pb-3">
+        <div
+          className={`flex-1 rounded-2xl border ${borderColor} ${surface} px-3 py-1.5 focus-within:border-primary/60 focus-within:shadow-sm transition-colors`}
+        >
+          <textarea
+            ref={textareaRef}
+            value={input}
+            onChange={handleTextareaInput}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                if (canSend) onSend();
+              }
+            }}
+            placeholder="Type a message…"
+            rows={1}
+            disabled={sending}
+            className={`w-full bg-transparent py-1.5 font-body text-[13px] leading-relaxed tracking-wide ${textColor} outline-none resize-none placeholder:${mutedColor}`}
+          />
+        </div>
+        <button
+          type="button"
           onClick={onSend}
-          disabled={sending || !input.trim()}
-          className={`flex-shrink-0 ml-2 mb-1 ${sending || !input.trim() ? "opacity-40" : ""} ${
-            isFocusMode ? "border-background text-background hover:bg-background hover:text-foreground" : ""
+          disabled={!canSend}
+          aria-label="Send message"
+          className={`shrink-0 mb-0.5 h-10 w-10 rounded-full flex items-center justify-center transition-all ${
+            canSend
+              ? "bg-primary text-primary-foreground hover:opacity-90 shadow-sm"
+              : "bg-muted text-muted-foreground opacity-50 cursor-not-allowed"
           }`}
         >
-          Send
-        </EchoButton>
+          <Send size={15} />
+        </button>
       </div>
     </div>
   );
