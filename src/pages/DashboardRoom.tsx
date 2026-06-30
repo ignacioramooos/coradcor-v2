@@ -266,6 +266,21 @@ const DashboardRoom = () => {
     [widgets]
   );
 
+  const removeWidget = useCallback(
+    async (id: string) => {
+      const prev = widgets;
+      // optimistic update — vanish immediately
+      setWidgets((current) => current.filter((w) => w.id !== id));
+      const { error } = await supabase.from("dashboard_widgets").delete().eq("id", id);
+      if (error) {
+        console.error("Failed to remove widget:", error);
+        setRoomError("That widget could not be removed. It will return on next reload.");
+        setWidgets(prev);
+      }
+    },
+    [widgets]
+  );
+
   const gridLayout: LayoutItem[] = widgets.map((w) => ({
     i: w.id,
     x: w.position_x,
@@ -311,7 +326,7 @@ const DashboardRoom = () => {
       )}
 
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 bg-background border-b border-muted pointer-events-auto">
+      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-3 bg-background/80 backdrop-blur-md border-b border-border pointer-events-auto">
         <EchoLogo />
         <div className="flex items-center gap-4">
           <button
@@ -422,7 +437,7 @@ const DashboardRoom = () => {
 
           <button
             onClick={() => setPaletteOpen(true)}
-            className="font-body text-[12px] border border-foreground px-4 py-1.5 text-foreground hover:bg-foreground hover:text-background transition-colors duration-150"
+            className="font-body text-[12px] rounded-full bg-primary text-primary-foreground px-4 py-1.5 hover:opacity-90 transition-opacity duration-150 shadow-sm"
           >
             + Add widget
           </button>
@@ -432,13 +447,13 @@ const DashboardRoom = () => {
       {/* Content */}
       <main ref={containerRef} className="relative z-10 flex-1 pt-[65px] px-4 pointer-events-auto">
         {roomError && (
-          <div className="mx-auto mt-4 flex max-w-[560px] items-center justify-between gap-4 border border-foreground bg-background px-4 py-3">
+          <div className="mx-auto mt-4 flex max-w-[560px] items-center justify-between gap-4 rounded-xl border border-border bg-card/80 px-4 py-3 shadow-sm">
             <p className="font-body text-[12px] text-foreground">{roomError}</p>
             {userId && (
               <button
                 type="button"
                 onClick={() => loadWidgets(userId)}
-                className="shrink-0 font-body text-[11px] text-muted-foreground underline hover:text-foreground"
+                className="shrink-0 font-body text-[11px] text-primary underline hover:opacity-80"
               >
                 retry
               </button>
@@ -463,9 +478,14 @@ const DashboardRoom = () => {
             {widgets.map((w) => (
               <div
                 key={w.id}
-                className="border border-foreground bg-background animate-in fade-in duration-150"
+                className="rounded-2xl border border-border bg-card/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden animate-in fade-in duration-150"
               >
-                <RoomWidget id={w.id} type={w.type} config={w.config} />
+                <RoomWidget
+                  id={w.id}
+                  type={w.type}
+                  config={w.config}
+                  onRemove={() => removeWidget(w.id)}
+                />
               </div>
             ))}
           </ResponsiveGridLayout>
