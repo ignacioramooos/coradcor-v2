@@ -5,6 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { EchoButton } from "@/components/echo/EchoButton";
 import { CrisisBanner } from "@/components/echo/chat/CrisisBanner";
 import { Bold, Italic, Underline } from "lucide-react";
+import DOMPurify from "dompurify";
+
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 interface AuraMessage {
   role: "user" | "assistant";
@@ -144,11 +148,12 @@ const AuraChat = () => {
   }, [input]);
 
   const renderContent = (content: string) => {
-    let html = content
+    let html = escapeHtml(content)
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\*(.+?)\*/g, "<em>$1</em>")
       .replace(/__(.+?)__/g, "<u>$1</u>");
-    return <span dangerouslySetInnerHTML={{ __html: html }} />;
+    const safe = DOMPurify.sanitize(html, { ALLOWED_TAGS: ["strong", "em", "u"], ALLOWED_ATTR: [] });
+    return <span dangerouslySetInnerHTML={{ __html: safe }} />;
   };
 
   if (!accepted) {
