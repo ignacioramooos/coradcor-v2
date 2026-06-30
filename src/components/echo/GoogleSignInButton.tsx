@@ -21,18 +21,18 @@ const GoogleSignInButton = ({ label = "Continue with Google" }: Props) => {
         provider: "google",
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
+          queryParams: { access_type: "offline", prompt: "select_account" },
         },
       });
 
       if (oauthError) {
-        setError("Google sign-in failed. Please try again.");
+        setError(oauthError.message || "Google sign-in failed. Please try again.");
         setLoading(false);
         return;
       }
 
-      if (data.url) {
-        return;
-      }
+      // Browser will be redirected to Google. Nothing else to do here.
+      if (data?.url) return;
 
       // Tokens received — resolve role
       const { data: { user } } = await supabase.auth.getUser();
