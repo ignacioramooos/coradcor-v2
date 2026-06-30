@@ -1,34 +1,41 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell } from "@/components/echo/AuthShell";
 import { EchoButton } from "@/components/echo/EchoButton";
 import { EchoInput } from "@/components/echo/EchoInput";
+import { formatResetError } from "@/lib/auth-errors";
 
 const ResetPassword = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Check if this is a recovery callback (user clicked reset link in email)
-  const [isRecovery, setIsRecovery] = useState(false);
+  const [isRecovery, setIsRecovery] = useState(searchParams.get("recovery") === "1");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [updated, setUpdated] = useState(false);
 
   useEffect(() => {
-    // Listen for PASSWORD_RECOVERY event
+    // Recovery via Supabase event (works when detectSessionInUrl handles it)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") {
-        setIsRecovery(true);
-      }
+      if (event === "PASSWORD_RECOVERY") setIsRecovery(true);
     });
 
+    // If arriving with ?recovery=1, confirm a session is present
+    if (searchParams.get("recovery") === "1") {
+      supabase.auth.getSession().then(({ data }) => {
+        if (data.session) setIsRecovery(true);
+      });
+    }
+
     return () => subscription.unsubscribe();
-  }, []);
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,11 +43,11 @@ const ResetPassword = () => {
     setError("");
 
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
     });
 
     if (resetError) {
-      setError(resetError.message);
+      setError(formatResetError(resetError));
       setLoading(false);
       return;
     }
@@ -54,8 +61,14 @@ const ResetPassword = () => {
     setLoading(true);
     setError("");
 
-    if (newPassword.length < 6) {
-      setError(t("auth.passwordTooShort") || "Password must be at least 6 characters.");
+    if (newPassword.length < 8) {
+      setError("Password must be at least 8 characters.");
+      setLoading(false);
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError("Passwords don’t match.");
       setLoading(false);
       return;
     }
@@ -65,14 +78,16 @@ const ResetPassword = () => {
     });
 
     if (updateError) {
-      setError(updateError.message);
+      setError(formatResetError(updateError));
       setLoading(false);
       return;
     }
 
     setUpdated(true);
     setLoading(false);
+    setTimeout(() => navigate("/login", { replace: true }), 1500);
   };
+
 
   // Recovery mode: set new password
   if (isRecovery) {
@@ -107,12 +122,20 @@ const ResetPassword = () => {
               onChange={(e) => setNewPassword(e.target.value)}
               required
             />
+            <EchoInput
+              label="Confirm Password"
+              type="password"
+              placeholder="••••••••"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
 
             {error && (
-              <p className="font-body text-[11px] text-foreground">⚠ {error}</p>
+              <p className="font-body text-[11px] text-destructive">⚠ {error}</p>
             )}
 
-            <EchoButton type="submit" variant="solid" size="md">
+            <EchoButton type="submit" variant="solid" size="md" disabled={loading}>
               {loading ? (t("auth.updating") || "Updating...") : (t("auth.updatePassword") || "Update Password")}
             </EchoButton>
           </form>

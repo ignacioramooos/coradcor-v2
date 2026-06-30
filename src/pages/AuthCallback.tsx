@@ -41,7 +41,7 @@ const AuthCallback = () => {
       }
 
       if (type === "recovery") {
-        navigate("/reset-password");
+        navigate("/reset-password?recovery=1", { replace: true });
         return;
       }
 

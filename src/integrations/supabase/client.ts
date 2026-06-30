@@ -12,5 +12,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     storage: localStorage,
     persistSession: true,
     autoRefreshToken: true,
+    detectSessionInUrl: false, // AuthCallback handles code exchange explicitly
+    flowType: 'pkce',
   }
 });

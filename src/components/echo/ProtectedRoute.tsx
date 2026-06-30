@@ -29,8 +29,19 @@ const ProtectedRoute = ({ children, allow }: ProtectedRouteProps) => {
     };
 
     resolve();
+
+    // React to sign-in / sign-out across tabs and within the app
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        if (!cancelled) setRole("signed-out");
+      } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+        resolve();
+      }
+    });
+
     return () => {
       cancelled = true;
+      subscription.unsubscribe();
     };
   }, [location.pathname]);
 

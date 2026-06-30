@@ -7,6 +7,7 @@ import { AuthShell } from "@/components/echo/AuthShell";
 import { EchoButton } from "@/components/echo/EchoButton";
 import { EchoInput } from "@/components/echo/EchoInput";
 import { resolveUserRole, dashboardForRole } from "@/lib/resolve-role";
+import { formatLoginError } from "@/lib/auth-errors";
 import { createProfileForRole } from "@/lib/profiles";
 import GoogleSignInButton from "@/components/echo/GoogleSignInButton";
 
@@ -30,7 +31,7 @@ const Login = () => {
     });
 
     if (signInError) {
-      setError(signInError.message);
+      setError(formatLoginError(signInError));
       setLoading(false);
       return;
     }
