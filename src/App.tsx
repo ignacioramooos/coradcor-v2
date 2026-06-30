@@ -61,6 +61,7 @@ const AppInner = () => {
         future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
       >
         <Suspense fallback={<RouteFallback />}>
+          <OAuthRedirectGuard />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/about" element={<About />} />
