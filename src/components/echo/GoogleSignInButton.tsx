@@ -61,12 +61,12 @@ const GoogleSignInButton = ({ label = "Continue with Google" }: Props) => {
         type="button"
         onClick={handleGoogleLogin}
         disabled={loading}
-        className="w-full border border-foreground bg-background px-2 py-1 font-body text-[13px] text-foreground echo-fade hover:bg-foreground hover:text-background disabled:opacity-40 disabled:cursor-not-allowed"
+        className="w-full rounded-[10px] border border-border bg-card px-4 py-2.5 font-body text-[13px] text-foreground echo-fade hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {loading ? "Connecting..." : label}
       </button>
       {error && (
-        <p className="font-body text-[11px] text-foreground">⚠ {error}</p>
+        <p className="font-body text-[11px] text-destructive">⚠ {error}</p>
       )}
     </div>
   );
