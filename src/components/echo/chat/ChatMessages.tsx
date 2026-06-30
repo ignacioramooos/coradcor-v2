@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import DOMPurify from "dompurify";
 
 interface Message {
   id: string;
@@ -20,12 +21,16 @@ const formatTime = (ts: string) => {
   return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 };
 
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
 const renderContent = (content: string) => {
-  let html = content
+  const html = escapeHtml(content)
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/\*(.+?)\*/g, "<em>$1</em>")
     .replace(/__(.+?)__/g, "<u>$1</u>");
-  return <span dangerouslySetInnerHTML={{ __html: html }} />;
+  const safe = DOMPurify.sanitize(html, { ALLOWED_TAGS: ["strong", "em", "u"], ALLOWED_ATTR: [] });
+  return <span dangerouslySetInnerHTML={{ __html: safe }} />;
 };
 
 export const ChatMessages = ({ messages, userId, isWaiting, isFocusMode }: ChatMessagesProps) => {
