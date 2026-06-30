@@ -1,4 +1,5 @@
 import React from "react";
+import { cn } from "@/lib/utils";
 
 interface EchoInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -23,9 +24,11 @@ const EchoInput = React.forwardRef<HTMLInputElement, EchoInputProps>(
         <input
           ref={ref}
           id={inputId}
-          className={`w-full rounded-[10px] border bg-card px-3 py-2.5 font-body text-[14px] text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/20 ${
-            error ? "border-destructive" : "border-input"
-          } ${className}`}
+          className={cn(
+            "w-full rounded-[10px] border bg-card px-3 py-2.5 font-body text-[14px] text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/20",
+            error ? "border-destructive" : "border-input",
+            className,
+          )}
           {...props}
         />
         {hint && !error && (

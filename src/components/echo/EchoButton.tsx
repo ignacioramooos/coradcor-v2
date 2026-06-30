@@ -1,4 +1,5 @@
 import React from "react";
+import { cn } from "@/lib/utils";
 
 interface EchoButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "outline" | "solid" | "ghost";
@@ -25,7 +26,7 @@ const EchoButton = React.forwardRef<HTMLButtonElement, EchoButtonProps>(
     return (
       <button
         ref={ref}
-        className={`${base} ${sizeClass} ${variantClass} ${className}`}
+        className={cn(base, sizeClass, variantClass, className)}
         {...props}
       >
         {children}
