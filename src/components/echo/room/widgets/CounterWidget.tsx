@@ -110,7 +110,7 @@ const CreationForm = ({ onCreated }: { onCreated: () => void }) => {
       <button
         onClick={create}
         disabled={!label.trim() || !type || saving}
-        className="self-start font-body text-[11px] bg-foreground text-background px-4 py-1.5 hover:opacity-80 transition-opacity duration-150 disabled:opacity-30 mt-1"
+        className="self-start font-body text-[11px] rounded-full bg-primary text-primary-foreground px-4 py-1.5 hover:opacity-90 transition-opacity duration-150 disabled:opacity-30 mt-1"
       >
         {saving ? "Creating…" : "Create"}
       </button>
@@ -164,7 +164,7 @@ const CounterCard = ({
   };
 
   return (
-    <div className="border border-foreground bg-background p-3 flex flex-col gap-1.5">
+    <div className="rounded-xl border border-border bg-background/60 p-3 flex flex-col gap-1.5">
       {/* Milestone banner */}
       {isMilestone && (
         <div className="flex items-center justify-between border border-foreground px-2 py-1 mb-1 animate-in fade-in duration-150">
@@ -233,7 +233,7 @@ const CounterCard = ({
             <span className="font-body text-[12px] text-foreground mb-1">times</span>
             <button
               onClick={handleIncrement}
-              className="font-body text-[18px] text-foreground border border-foreground w-7 h-7 flex items-center justify-center hover:bg-foreground hover:text-background transition-colors duration-150 mb-1 ml-auto"
+              className="font-body text-[18px] text-foreground rounded-full border border-border w-7 h-7 flex items-center justify-center hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors duration-150 mb-1 ml-auto"
             >
               +
             </button>

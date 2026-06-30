@@ -73,7 +73,7 @@ const BreatheWidget = ({ widgetId, config }: Props) => {
               type="button"
               onClick={() => changePattern(id)}
               className={`font-body text-[9px] border px-1 py-0.5 echo-fade ${
-                pattern === id ? "border-foreground bg-foreground text-background" : "border-muted text-muted-foreground"
+                pattern === id ? "border-primary bg-primary text-primary-foreground" : "border-muted text-muted-foreground"
               }`}
             >
               {PATTERNS[id].label}
@@ -85,7 +85,7 @@ const BreatheWidget = ({ widgetId, config }: Props) => {
               type="button"
               onClick={() => changeDuration(option.seconds)}
               className={`font-body text-[9px] border px-1 py-0.5 echo-fade ${
-                duration === option.seconds ? "border-foreground bg-foreground text-background" : "border-muted text-muted-foreground"
+                duration === option.seconds ? "border-primary bg-primary text-primary-foreground" : "border-muted text-muted-foreground"
               }`}
             >
               {option.seconds / 60}m
