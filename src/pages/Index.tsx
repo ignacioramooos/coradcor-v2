@@ -30,7 +30,7 @@ const Header = () => (
         to="/"
         className="font-display text-[24px] italic text-foreground no-underline echo-fade"
       >
-        Cor ad Cor
+        <span className="mr-1">●</span>Cor ad Cor
       </Link>
       <nav className="hidden items-center gap-6 md:flex">
         <Link to="/why" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
