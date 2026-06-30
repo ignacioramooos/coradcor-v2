@@ -6,95 +6,129 @@ import { createProfileForRole } from "@/lib/profiles";
 
 const AuthCallback = () => {
   const navigate = useNavigate();
-  const [status, setStatus] = useState("Processing...");
+  const [status, setStatus] = useState("Signing you in...");
 
   useEffect(() => {
-    const handleCallback = async () => {
-      setStatus("Processing...");
+    let cancelled = false;
 
-      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    const routeUser = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (cancelled) return;
+
+      if (!user) {
+        navigate("/login?error=oauth_failed", { replace: true });
+        return;
+      }
+
+      // Recovery emails ship users here with type=recovery in the hash/query.
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
       const searchParams = new URLSearchParams(window.location.search);
       const type = hashParams.get("type") ?? searchParams.get("type");
-
-      const code = searchParams.get("code");
-      if (code) {
-        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-        if (exchangeError) {
-          console.error("Auth code exchange error:", exchangeError);
-          navigate("/login");
-          return;
-        }
-      }
-
-      const accessToken = hashParams.get("access_token");
-      const refreshToken = hashParams.get("refresh_token");
-      if (accessToken && refreshToken) {
-        const { error: setSessionError } = await supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        });
-        if (setSessionError) {
-          console.error("Auth setSession error:", setSessionError);
-          navigate("/login");
-          return;
-        }
-      }
-
       if (type === "recovery") {
         navigate("/reset-password?recovery=1", { replace: true });
         return;
       }
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError || !user) {
-        console.error("Auth callback user error:", userError);
-        navigate("/login");
-        return;
-      }
-
-      // Check existing role from profile tables
       const existingRole = await resolveUserRole(user.id);
+      if (cancelled) return;
 
       if (existingRole === "listener" || existingRole === "seeker") {
-        navigate(dashboardForRole(existingRole));
+        navigate(dashboardForRole(existingRole), { replace: true });
         return;
       }
 
-      // No profile yet — create one based on signup metadata
-      const meta = user.user_metadata || {};
-      const role = meta.role;
+      // No profile yet. Use signup metadata if present, otherwise let the
+      // user pick a role (Google OAuth path).
+      const meta = (user.user_metadata || {}) as Record<string, unknown>;
+      const metaRole = typeof meta.role === "string" ? meta.role : null;
       setStatus("Setting up your profile...");
 
-      if (role === "listener") {
+      if (metaRole === "listener" || metaRole === "seeker") {
         try {
-          await createProfileForRole(user, "listener", meta);
-        } catch (profileErr) {
-          console.error("Listener profile creation error:", profileErr);
-          navigate("/login");
+          await createProfileForRole(user, metaRole, meta);
+        } catch (err) {
+          console.error("Profile creation error:", err);
+          navigate("/login?error=profile_setup", { replace: true });
           return;
         }
-
-        navigate("/dashboard/listener");
-      } else if (role === "seeker") {
-        try {
-          await createProfileForRole(user, "seeker", meta);
-        } catch (profileErr) {
-          console.error("Seeker profile creation error:", profileErr);
-          navigate("/login");
-          return;
-        }
-        navigate("/dashboard/seeker");
-      } else {
-        // No role in metadata (e.g. Google OAuth user) — send to role selection
-        navigate("/onboarding");
+        navigate(metaRole === "listener" ? "/dashboard/listener" : "/dashboard/seeker", { replace: true });
+        return;
       }
+
+      navigate("/onboarding", { replace: true });
     };
 
-    handleCallback();
+    const run = async () => {
+      // 1. If Supabase already auto-exchanged via detectSessionInUrl, we
+      //    already have a session — route immediately.
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session) {
+        await routeUser();
+        return;
+      }
+
+      // 2. Otherwise, try a manual PKCE exchange (covers cases where the auto
+      //    detector didn't pick up the params, or implicit-flow tokens).
+      const url = new URL(window.location.href);
+      const code = url.searchParams.get("code");
+      const oauthError = url.searchParams.get("error") || url.searchParams.get("error_description");
+
+      if (oauthError) {
+        console.error("OAuth provider error:", oauthError);
+        navigate(`/login?error=${encodeURIComponent(oauthError)}`, { replace: true });
+        return;
+      }
+
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (error) {
+          console.error("Code exchange error:", error);
+          navigate("/login?error=oauth_failed", { replace: true });
+          return;
+        }
+        await routeUser();
+        return;
+      }
+
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const accessToken = hashParams.get("access_token");
+      const refreshToken = hashParams.get("refresh_token");
+      if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (error) {
+          console.error("setSession error:", error);
+          navigate("/login?error=oauth_failed", { replace: true });
+          return;
+        }
+        await routeUser();
+        return;
+      }
+
+      // 3. Last resort: wait briefly for onAuthStateChange to fire.
+      const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+          sub.subscription.unsubscribe();
+          routeUser();
+        }
+      });
+
+      setTimeout(() => {
+        sub.subscription.unsubscribe();
+        if (!cancelled) navigate("/login?error=oauth_failed", { replace: true });
+      }, 4000);
+    };
+
+    run();
+
+    return () => {
+      cancelled = true;
+    };
   }, [navigate]);
 
   return (
