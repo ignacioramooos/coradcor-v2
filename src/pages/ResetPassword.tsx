@@ -122,12 +122,20 @@ const ResetPassword = () => {
               onChange={(e) => setNewPassword(e.target.value)}
               required
             />
+            <EchoInput
+              label="Confirm Password"
+              type="password"
+              placeholder="••••••••"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
 
             {error && (
-              <p className="font-body text-[11px] text-foreground">⚠ {error}</p>
+              <p className="font-body text-[11px] text-destructive">⚠ {error}</p>
             )}
 
-            <EchoButton type="submit" variant="solid" size="md">
+            <EchoButton type="submit" variant="solid" size="md" disabled={loading}>
               {loading ? (t("auth.updating") || "Updating...") : (t("auth.updatePassword") || "Update Password")}
             </EchoButton>
           </form>
