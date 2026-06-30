@@ -102,73 +102,76 @@ const ListenQueue = () => {
   const getWaitSeconds = (createdAt: string) =>
     Math.floor((now - new Date(createdAt).getTime()) / 1000);
 
-  const getBorderWeight = (createdAt: string) => {
+  const getPriorityClasses = (createdAt: string) => {
     const secs = getWaitSeconds(createdAt);
-    if (secs > 900) return "border-[3px]";
-    if (secs > 300) return "border-2";
-    return "border";
+    if (secs > 900) return "border-primary/70 shadow-md ring-1 ring-primary/20";
+    if (secs > 300) return "border-primary/40 shadow-sm";
+    return "border-border shadow-sm";
   };
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="border-b border-foreground px-2 py-1 flex items-center justify-between">
+      <header className="border-b border-border px-3 py-2 flex items-center justify-between bg-background/70 backdrop-blur-sm">
         <EchoLogo />
-        <span className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
+        <span className="font-body text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
           {t("queue.title")}
         </span>
       </header>
 
-      <div className="flex-1 px-2 py-3 mx-auto w-full max-w-echo">
-        <h1 className="font-display text-[32px] leading-tight text-foreground">
+      <div className="flex-1 px-4 py-6 mx-auto w-full max-w-echo">
+        <h1 className="font-display text-[30px] leading-tight text-foreground">
           {t("queue.heading")}
         </h1>
 
         {!loading && sessions.length > 0 && (
-          <p className="font-body text-[11px] text-muted-foreground mt-1">
-            ● {sessions.length} {sessions.length === 1 ? "person" : "people"} waiting. Select from the top for priority.
+          <p className="font-body text-[12px] text-muted-foreground mt-1">
+            ● {sessions.length} {sessions.length === 1 ? "person" : "people"} waiting. Earliest at the top.
           </p>
         )}
 
-        <div className="mt-3 flex flex-col gap-1">
+        <div className="mt-5 flex flex-col gap-2.5">
           {loading && (
-            <p className="font-body text-[13px] text-muted-foreground">{t("queue.loading")}</p>
+            <div className="rounded-2xl border border-border bg-card/40 p-4">
+              <p className="font-body text-[13px] text-muted-foreground">{t("queue.loading")}</p>
+            </div>
           )}
 
           {!loading && sessions.length === 0 && (
-            <p className="font-body text-[13px] text-muted-foreground">
-              {t("queue.noOneWaiting")}
-            </p>
+            <div className="rounded-2xl border border-border bg-card/40 p-6 text-center">
+              <p className="font-body text-[13px] text-muted-foreground">
+                {t("queue.noOneWaiting")}
+              </p>
+            </div>
           )}
 
-              {sessions.map((s) => (
+          {sessions.map((s) => (
             <div
               key={s.id}
-              className={`${getBorderWeight(s.created_at)} border-foreground py-2 px-2 flex items-center justify-between gap-2`}
+              className={`${getPriorityClasses(s.created_at)} border rounded-2xl bg-card/60 hover:bg-card transition-colors p-4 flex items-center justify-between gap-3`}
             >
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <span className="font-body text-[11px] bg-foreground text-background px-1.5 py-0.5 inline-block">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="font-body text-[10px] uppercase tracking-[0.18em] bg-primary/10 text-primary rounded-full px-2 py-0.5 inline-block">
                     Waiting {getWaitTime(s.created_at)}
                   </span>
-                  <span className="font-body text-[10px] text-muted-foreground">pending</span>
                 </div>
-                <p className="font-body text-[13px] text-foreground truncate">{s.title}</p>
-                <p className="font-body text-[10px] text-muted-foreground truncate">
-                  {(s.topics && s.topics.length > 0 ? s.topics.join(", ") : "General")}
+                <p className="font-body text-[14px] text-foreground truncate font-medium">{s.title}</p>
+                <p className="font-body text-[10px] uppercase tracking-[0.14em] text-muted-foreground truncate mt-0.5">
+                  {(s.topics && s.topics.length > 0 ? s.topics.join(" · ") : "General")}
                   {s.requested_language ? ` · ${s.requested_language}` : ""}
                 </p>
-                <p className="font-body text-[12px] text-muted-foreground truncate">
+                <p className="font-body text-[12px] text-muted-foreground truncate mt-1.5">
                   {s.opening_message || s.topic}
                 </p>
               </div>
               <EchoButton
-                variant="outline"
+                variant="solid"
                 size="sm"
                 onClick={() => handlePickUp(s.id)}
                 disabled={picking === s.id}
                 className={picking === s.id ? "opacity-40" : ""}
               >
-                {picking === s.id ? "Joining..." : "Accept Session"}
+                {picking === s.id ? "Joining..." : "Accept"}
               </EchoButton>
             </div>
           ))}
