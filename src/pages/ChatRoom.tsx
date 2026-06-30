@@ -332,7 +332,7 @@ const ChatRoom = () => {
           isFocusMode={isFocusMode}
         />
       ) : isListener ? (
-        <div className="border-t border-foreground/10 px-2 py-3">
+        <div className="border-t border-border px-3 py-3">
           <p className="font-body text-[12px] text-muted-foreground text-center">
             Establishing connection…
           </p>
