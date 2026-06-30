@@ -37,6 +37,10 @@ const Journal = () => {
   const [moodBefore, setMoodBefore] = useState<string | null>(null);
   const [moodAfter, setMoodAfter] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const MAX_CHARS = 20000;
 
   // Post-save state
   const [savedEntryId, setSavedEntryId] = useState<string | null>(null);
@@ -66,6 +70,7 @@ const Journal = () => {
       if (!user) { navigate("/login", { replace: true }); return; }
       setUserId(user.id);
       await loadEntries(user.id);
+      setLoaded(true);
     };
     init();
   }, [navigate, loadEntries]);
@@ -91,6 +96,10 @@ const Journal = () => {
 
   const handleSave = async () => {
     if (!userId || !content.trim()) return;
+    if (content.length > MAX_CHARS) {
+      toast.error(`Entry is too long. Please keep it under ${MAX_CHARS.toLocaleString()} characters.`);
+      return;
+    }
     setSaving(true);
 
     let finalContent = content;
@@ -122,7 +131,10 @@ const Journal = () => {
       toast.success("Entry saved");
     } catch (err) {
       console.error("Failed to save entry:", err);
-      toast.error("Failed to save entry. Please try again.");
+      const msg = err instanceof Error && /network|fetch/i.test(err.message)
+        ? "Network hiccup. Your entry hasn’t been lost — try again in a moment."
+        : "Failed to save entry. Please try again.";
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
@@ -155,10 +167,17 @@ const Journal = () => {
 
   const handleDeleteEntry = async () => {
     if (!viewingEntry) return;
+    if (deletingId !== viewingEntry.id) {
+      setDeletingId(viewingEntry.id);
+      // Auto-cancel the confirm after 4s
+      setTimeout(() => setDeletingId((d) => (d === viewingEntry.id ? null : d)), 4000);
+      return;
+    }
     try {
       const { error } = await supabase.from("journal_entries").delete().eq("id", viewingEntry.id);
       if (error) throw error;
       setViewingEntry(null);
+      setDeletingId(null);
       if (userId) await loadEntries(userId);
       toast.success("Entry deleted");
     } catch (err) {
