@@ -132,53 +132,72 @@ const ChatNew = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="border-b border-foreground px-2 py-1 flex items-center justify-between">
+      <header className="border-b border-border px-3 py-2 flex items-center justify-between bg-background/70 backdrop-blur-sm">
         <EchoLogo />
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-3">
+      <main className="flex-1 flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-[520px]">
           {request ? (
-            <div className="border border-foreground p-5 text-center">
-              <h1 className="font-body text-[20px] font-medium">Your request is live.</h1>
-              <p className="font-body text-[12px] text-muted-foreground mt-3">
+            <div className="rounded-2xl border border-border bg-card/60 p-6 text-center shadow-sm">
+              <p className="font-body text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                ● Live
+              </p>
+              <h1 className="font-display text-[24px] mt-3">Your request is live.</h1>
+              <p className="font-body text-[13px] text-muted-foreground mt-3 leading-relaxed">
                 A Listener will arrive when they accept it. This page will move you into the room automatically.
               </p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="border border-foreground p-5">
-              <h1 className="font-body text-[20px] font-medium">Request a Listener</h1>
-              <div className="mt-4 flex flex-col gap-3">
-                <label className="flex flex-col gap-1">
-                  <span className="font-body text-[11px] uppercase tracking-widest">Brief title</span>
+            <form
+              onSubmit={handleSubmit}
+              className="rounded-2xl border border-border bg-card/60 p-6 shadow-sm"
+            >
+              <h1 className="font-display text-[24px]">Request a Listener</h1>
+              <p className="font-body text-[12px] text-muted-foreground mt-1">
+                A trained Listener will hear you out. No advice — just presence.
+              </p>
+
+              <div className="mt-5 flex flex-col gap-4">
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-body text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                    Brief title
+                  </span>
                   <input
                     value={title}
                     onChange={(event) => setTitle(event.target.value.slice(0, 80))}
-                    className="border border-foreground bg-background px-2 py-1 font-body text-[13px] outline-none"
+                    className="rounded-xl border border-border bg-background px-3 py-2 font-body text-[13px] outline-none focus:border-primary/60 focus:shadow-sm transition"
                     placeholder="What this is about"
                     required
                   />
                 </label>
-                <label className="flex flex-col gap-1">
-                  <span className="font-body text-[11px] uppercase tracking-widest">Topic</span>
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-body text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                    Opening message
+                  </span>
                   <textarea
                     value={topic}
                     onChange={(event) => setTopic(event.target.value.slice(0, 500))}
-                    className="min-h-[120px] resize-none border border-foreground bg-background px-2 py-1 font-body text-[13px] outline-none"
+                    className="min-h-[120px] resize-none rounded-xl border border-border bg-background px-3 py-2 font-body text-[13px] outline-none focus:border-primary/60 focus:shadow-sm transition"
                     placeholder="A few words are enough."
                     required
                   />
+                  <span className="font-body text-[10px] text-muted-foreground self-end">
+                    {topic.length} / 500
+                  </span>
                 </label>
               </div>
 
-              {error && <p className="font-body text-[11px] text-foreground mt-3">{error}</p>}
+              {error && (
+                <p className="font-body text-[12px] text-destructive mt-3">{error}</p>
+              )}
 
               <EchoButton
                 type="submit"
                 variant="solid"
                 size="md"
                 disabled={!title.trim() || !topic.trim() || submitting}
-                className="mt-4 disabled:opacity-40"
+                className="mt-5 w-full disabled:opacity-40"
               >
                 {submitting ? "Sending..." : "Send request"}
               </EchoButton>
