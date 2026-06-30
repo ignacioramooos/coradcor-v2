@@ -3,9 +3,12 @@ import { supabase } from "@/integrations/supabase/client";
 
 interface Props {
   label?: string;
+  intentRole?: "seeker" | "listener";
 }
 
-const GoogleSignInButton = ({ label = "Continue with Google" }: Props) => {
+const OAUTH_INTENT_ROLE_KEY = "coradcor.oauth.intentRole";
+
+const GoogleSignInButton = ({ label = "Continue with Google", intentRole }: Props) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -14,6 +17,12 @@ const GoogleSignInButton = ({ label = "Continue with Google" }: Props) => {
     setError("");
 
     try {
+      if (intentRole) {
+        window.localStorage.setItem(OAUTH_INTENT_ROLE_KEY, intentRole);
+      } else {
+        window.localStorage.removeItem(OAUTH_INTENT_ROLE_KEY);
+      }
+
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {

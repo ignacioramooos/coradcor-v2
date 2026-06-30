@@ -66,20 +66,17 @@ const Settings = () => {
       if (listenerProfile) {
         setUserRole("listener");
         const profile = listenerProfile;
-
-        if (true) {
-          setBio(profile.bio || "");
-          setTopicsComfortable(profile.topics_comfortable || []);
-          setTopicsAvoid(profile.topics_avoid || []);
-          setTopicsLived(profile.topics_lived_experience || []);
-          setLanguages(profile.languages || []);
-          setAvatarUrl(profile.avatar_url);
-          setTheme(profile.theme || "light");
-          document.documentElement.setAttribute("data-theme", profile.theme || "light");
-          setPreferredLang(profile.preferred_language || "en");
-          setChatBgUrl(profile.chat_bg_url || null);
-          setChatBgIntensity(profile.chat_bg_intensity || 20);
-        }
+        setBio(profile.bio || "");
+        setTopicsComfortable(profile.topics_comfortable || []);
+        setTopicsAvoid(profile.topics_avoid || []);
+        setTopicsLived(profile.topics_lived_experience || []);
+        setLanguages(profile.languages || []);
+        setAvatarUrl(profile.avatar_url);
+        setTheme(profile.theme || "light");
+        document.documentElement.setAttribute("data-theme", profile.theme || "light");
+        setPreferredLang(profile.preferred_language || "en");
+        setChatBgUrl(profile.chat_bg_url || null);
+        setChatBgIntensity(profile.chat_bg_intensity || 20);
       } else {
         // Check if seeker
         const { data: seekerProfile } = await (supabase as any)
@@ -89,10 +86,10 @@ const Settings = () => {
           .maybeSingle();
         if (seekerProfile) {
           setUserRole("seeker");
-          setTheme(seekerProfile.theme || "light");
-          document.documentElement.setAttribute("data-theme", seekerProfile.theme || "light");
-          setPreferredLang(seekerProfile.preferred_language || "en");
-          setChatBgUrl(seekerProfile.chat_bg_url || null);
+        setTheme(seekerProfile.theme || "light");
+        document.documentElement.setAttribute("data-theme", seekerProfile.theme || "light");
+        setPreferredLang(seekerProfile.preferred_language || "en");
+        setChatBgUrl(seekerProfile.chat_bg_url || null);
           setChatBgIntensity(seekerProfile.chat_bg_intensity || 20);
         } else {
           navigate("/login", { replace: true });

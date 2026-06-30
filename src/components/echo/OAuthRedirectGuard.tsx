@@ -17,7 +17,7 @@ const OAuthRedirectGuard = () => {
     const search = new URLSearchParams(location.search);
     const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
 
-    const hasCode = search.has("code") && search.has("state");
+    const hasCode = search.has("code");
     const hasImplicitTokens = hash.has("access_token") && hash.has("refresh_token");
     const hasRecovery = hash.get("type") === "recovery" || search.get("type") === "recovery";
     const hasOAuthError = search.has("error") || hash.has("error");

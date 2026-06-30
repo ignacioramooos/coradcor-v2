@@ -148,7 +148,7 @@ const AuraChat = () => {
   }, [input]);
 
   const renderContent = (content: string) => {
-    let html = escapeHtml(content)
+    const html = escapeHtml(content)
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\*(.+?)\*/g, "<em>$1</em>")
       .replace(/__(.+?)__/g, "<u>$1</u>");

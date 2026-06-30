@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { resolveUserRole, dashboardForRole } from "@/lib/resolve-role";
 import { createProfileForRole } from "@/lib/profiles";
 
+const OAUTH_INTENT_ROLE_KEY = "coradcor.oauth.intentRole";
+
 const AuthCallback = () => {
   const navigate = useNavigate();
   const [status, setStatus] = useState("Signing you in...");
@@ -36,6 +38,7 @@ const AuthCallback = () => {
       if (cancelled) return;
 
       if (existingRole === "listener" || existingRole === "seeker") {
+        window.localStorage.removeItem(OAUTH_INTENT_ROLE_KEY);
         navigate(dashboardForRole(existingRole), { replace: true });
         return;
       }
@@ -44,20 +47,29 @@ const AuthCallback = () => {
       // user pick a role (Google OAuth path).
       const meta = (user.user_metadata || {}) as Record<string, unknown>;
       const metaRole = typeof meta.role === "string" ? meta.role : null;
+      const intentRole = window.localStorage.getItem(OAUTH_INTENT_ROLE_KEY);
+      const roleToCreate =
+        metaRole === "listener" || metaRole === "seeker"
+          ? metaRole
+          : intentRole === "listener" || intentRole === "seeker"
+            ? intentRole
+            : null;
       setStatus("Setting up your profile...");
 
-      if (metaRole === "listener" || metaRole === "seeker") {
+      if (roleToCreate === "listener" || roleToCreate === "seeker") {
         try {
-          await createProfileForRole(user, metaRole, meta);
+          await createProfileForRole(user, roleToCreate, meta);
+          window.localStorage.removeItem(OAUTH_INTENT_ROLE_KEY);
         } catch (err) {
           console.error("Profile creation error:", err);
           navigate("/login?error=profile_setup", { replace: true });
           return;
         }
-        navigate(metaRole === "listener" ? "/dashboard/listener" : "/dashboard/seeker", { replace: true });
+        navigate(roleToCreate === "listener" ? "/dashboard/listener" : "/dashboard/seeker", { replace: true });
         return;
       }
 
+      window.localStorage.removeItem(OAUTH_INTENT_ROLE_KEY);
       navigate("/onboarding", { replace: true });
     };
 

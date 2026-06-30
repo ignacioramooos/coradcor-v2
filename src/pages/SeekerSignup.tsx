@@ -248,7 +248,7 @@ const SeekerSignup = () => {
             <div className="flex-1 border-t border-muted" />
           </div>
 
-          <GoogleSignInButton label="Sign up with Google" />
+          <GoogleSignInButton label="Sign up with Google" intentRole="seeker" />
 
           <p className="font-body text-[11px] text-muted-foreground text-center mt-1">
             Already have an account?{" "}
