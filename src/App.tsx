@@ -8,6 +8,7 @@ import { useThemeInit } from "@/hooks/use-theme-init";
 import RoleRedirect from "./components/echo/RoleRedirect.tsx";
 import ProtectedRoute from "./components/echo/ProtectedRoute.tsx";
 import ErrorBoundary from "./components/echo/ErrorBoundary.tsx";
+import OAuthRedirectGuard from "./components/echo/OAuthRedirectGuard.tsx";
 import Index from "./pages/Index.tsx";
 
 const About = lazy(() => import("./pages/About.tsx"));
@@ -60,6 +61,7 @@ const AppInner = () => {
         future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
       >
         <Suspense fallback={<RouteFallback />}>
+          <OAuthRedirectGuard />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/about" element={<About />} />

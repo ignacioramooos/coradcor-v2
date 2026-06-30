@@ -1,14 +1,11 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { resolveUserRole, dashboardForRole } from "@/lib/resolve-role";
 
 interface Props {
   label?: string;
 }
 
 const GoogleSignInButton = ({ label = "Continue with Google" }: Props) => {
-  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -17,7 +14,7 @@ const GoogleSignInButton = ({ label = "Continue with Google" }: Props) => {
     setError("");
 
     try {
-      const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
@@ -28,27 +25,8 @@ const GoogleSignInButton = ({ label = "Continue with Google" }: Props) => {
       if (oauthError) {
         setError(oauthError.message || "Google sign-in failed. Please try again.");
         setLoading(false);
-        return;
       }
-
-      // Browser will be redirected to Google. Nothing else to do here.
-      if (data?.url) return;
-
-      // Tokens received — resolve role
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setError("Authentication failed.");
-        setLoading(false);
-        return;
-      }
-
-      const role = await resolveUserRole(user.id);
-      if (role === "listener" || role === "seeker") {
-        navigate(dashboardForRole(role), { replace: true });
-      } else {
-        // New Google user — no profile yet, let them choose role
-        navigate("/signup", { replace: true });
-      }
+      // On success the browser is redirected to Google; nothing else to do.
     } catch {
       setError("Google sign-in failed. Please try again.");
       setLoading(false);
