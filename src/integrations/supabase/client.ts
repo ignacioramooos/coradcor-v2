@@ -12,7 +12,10 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     storage: localStorage,
     persistSession: true,
     autoRefreshToken: true,
-    detectSessionInUrl: false, // AuthCallback handles code exchange explicitly
+    // Let Supabase auto-detect ?code=... / #access_token=... on any route.
+    // This makes OAuth resilient when Supabase falls back to the Site URL
+    // (e.g. if /auth/callback isn't in the redirect allow list).
+    detectSessionInUrl: true,
     flowType: 'pkce',
   }
 });
