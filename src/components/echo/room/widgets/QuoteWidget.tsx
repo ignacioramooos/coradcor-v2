@@ -1,25 +1,20 @@
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { useRandomQuote } from "@/hooks/use-quote";
 
 interface Props {
   widgetId: string;
   config: Record<string, any>;
+  onRemove?: () => void;
 }
 
-const QuoteWidget = ({ widgetId }: Props) => {
+const QuoteWidget = ({ onRemove }: Props) => {
   const { quote, loading, refresh } = useRandomQuote();
   const [hovered, setHovered] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const [removeError, setRemoveError] = useState(false);
 
-  const handleRemove = async () => {
-    const { error } = await supabase.from("dashboard_widgets").delete().eq("id", widgetId);
-    if (error) {
-      setRemoveError(true);
-      setTimeout(() => setRemoveError(false), 2000);
-    }
+  const handleRemove = () => {
+    if (onRemove) onRemove();
   };
 
   return (
@@ -49,11 +44,6 @@ const QuoteWidget = ({ widgetId }: Props) => {
           <p className="font-body text-[11px] text-foreground text-center mb-3">
             Remove this widget?
           </p>
-          {removeError && (
-            <p className="font-body text-[10px] text-muted-foreground mb-2">
-              Could not remove. Try again.
-            </p>
-          )}
           <div className="flex gap-3">
             <button
               onClick={handleRemove}
