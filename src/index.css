@@ -183,6 +183,70 @@
       linear-gradient(135deg, hsl(145 23% 19%), hsl(155 18% 16%));
     box-shadow: 0 24px 60px -36px hsl(145 23% 10% / 0.6);
   }
+
+  /* ───── Global softening ─────
+     The legacy pages use `border-foreground` everywhere for a brutalist ink look.
+     Soften it project-wide to a warm ink tone, and add gentle radii to the
+     recurring bordered-box and chip patterns so the UI feels cohesive and cozy
+     without rewriting every page. */
+  .border-foreground {
+    border-color: hsl(var(--foreground) / 0.18);
+  }
+  [data-theme="dark"] .border-foreground {
+    border-color: hsl(var(--foreground) / 0.22);
+  }
+
+  /* Bordered containers get a soft radius */
+  div.border.border-foreground,
+  section.border.border-foreground,
+  article.border.border-foreground,
+  aside.border.border-foreground,
+  form.border.border-foreground,
+  label.border.border-foreground {
+    border-radius: 12px;
+  }
+
+  /* Chip / pill buttons used across topic + language pickers */
+  button.border.border-foreground {
+    border-radius: 9999px;
+  }
+
+  /* Inputs and textareas with the ink-border pattern */
+  input.border.border-foreground,
+  textarea.border.border-foreground,
+  select.border.border-foreground {
+    border-radius: 10px;
+  }
+
+  /* Header/footer hairlines should stay quiet, not radiused */
+  header.border-b.border-foreground,
+  footer.border-t.border-foreground,
+  div.border-t.border-foreground,
+  div.border-b.border-foreground,
+  section.border-t.border-foreground,
+  tr.border-b.border-foreground,
+  tr.border-b.border-secondary {
+    border-radius: 0;
+  }
+
+  /* Selected chip inverse state — keep it readable but soften the hard ink */
+  button.bg-foreground.text-background {
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    border-color: hsl(var(--primary));
+  }
+
+  /* Focus rings everywhere */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid hsl(var(--ring) / 0.55);
+    outline-offset: 2px;
+    border-radius: inherit;
+  }
 }
 
 .react-grid-item {
