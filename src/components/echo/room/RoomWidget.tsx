@@ -15,9 +15,13 @@ interface RoomWidgetProps {
   id: string;
   type: string;
   config: Record<string, any>;
+  onRemove?: () => void;
 }
 
-const widgetMap: Record<string, React.ComponentType<{ widgetId: string; config: Record<string, any> }>> = {
+const widgetMap: Record<
+  string,
+  React.ComponentType<{ widgetId: string; config: Record<string, any>; onRemove?: () => void }>
+> = {
   sticky_note: StickyNoteWidget,
   mood_reflection: MoodReflectionWidget,
   counter: CounterWidget,
@@ -30,7 +34,7 @@ const widgetMap: Record<string, React.ComponentType<{ widgetId: string; config: 
   quote: QuoteWidget,
 };
 
-const RoomWidget = ({ id, type, config }: RoomWidgetProps) => {
+const RoomWidget = ({ id, type, config, onRemove }: RoomWidgetProps) => {
   const Component = widgetMap[type];
 
   if (!Component) {
@@ -45,11 +49,11 @@ const RoomWidget = ({ id, type, config }: RoomWidgetProps) => {
     <Suspense
       fallback={
         <div className="h-full flex items-center justify-center">
-          <p className="font-body text-[10px] text-muted-foreground">…</p>
+          <div className="h-4 w-4 rounded-full border-2 border-muted border-t-foreground animate-spin opacity-60" />
         </div>
       }
     >
-      <Component widgetId={id} config={config} />
+      <Component widgetId={id} config={config} onRemove={onRemove} />
     </Suspense>
   );
 };

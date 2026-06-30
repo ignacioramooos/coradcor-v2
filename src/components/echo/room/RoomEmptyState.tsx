@@ -28,25 +28,26 @@ const presets = [
 const RoomEmptyState = ({ onSelectPreset }: RoomEmptyStateProps) => {
   return (
     <div className="flex flex-col items-center justify-center h-full px-6">
-      <p className="font-display italic text-[28px] text-foreground text-center">
+      <p className="font-display italic text-[34px] sm:text-[40px] text-foreground text-center leading-tight">
         This is your room.
       </p>
-      <p className="font-display italic text-[28px] text-foreground text-center mt-1">
+      <p className="font-display italic text-[20px] sm:text-[24px] text-muted-foreground text-center mt-1">
         Add what you need.
       </p>
 
-      <div className="flex flex-col sm:flex-row gap-4 mt-10 w-full max-w-[640px]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-10 w-full max-w-[840px]">
         {presets.map((p) => (
           <button
             key={p.id}
             onClick={() => onSelectPreset(p.id)}
-            className="flex-1 border border-foreground p-5 text-left hover:bg-foreground hover:text-background transition-colors duration-150 group"
+            className="rounded-2xl border border-border bg-card/60 p-5 text-left hover:border-primary/40 hover:bg-card hover:shadow-md transition-all duration-200 group"
           >
-            <p className="font-body text-[13px] text-foreground group-hover:text-background">
-              {p.label}
-            </p>
-            <p className="font-body text-[11px] text-muted-foreground group-hover:text-background/70 mt-2">
+            <p className="font-display text-[20px] leading-tight text-foreground">{p.label}</p>
+            <p className="font-body text-[12px] text-muted-foreground mt-2 leading-relaxed">
               {p.desc}
+            </p>
+            <p className="font-body text-[11px] text-primary mt-3 opacity-0 group-hover:opacity-100 transition-opacity">
+              Use this preset →
             </p>
           </button>
         ))}
