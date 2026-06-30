@@ -5,6 +5,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 interface Props {
   widgetId: string;
   config: Record<string, any>;
+  onRemove?: () => void;
 }
 
 type StickyMode = "text" | "youtube" | "spotify" | "quote";
@@ -96,7 +97,7 @@ const StickyModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border border-foreground p-6 max-w-md">
+      <DialogContent className="bg-background rounded-2xl border border-border p-6 max-w-md">
         {!mode ? (
           <>
             <p className="font-display italic text-[18px] text-foreground mb-4">
@@ -107,7 +108,7 @@ const StickyModal = ({
                 <button
                   key={m.id}
                   onClick={() => setMode(m.id)}
-                  className="border border-foreground p-4 text-left hover:bg-foreground hover:text-background transition-colors duration-150 group"
+                  className="rounded-xl border border-border p-4 text-left hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors duration-150 group"
                 >
                   <p className="font-body text-[12px] text-foreground group-hover:text-background">
                     {m.label}
@@ -217,7 +218,7 @@ const StickyModal = ({
 
             <button
               onClick={save}
-              className="self-end font-body text-[11px] bg-foreground text-background px-4 py-1.5 hover:opacity-80 transition-opacity duration-150 mt-4"
+              className="self-end font-body text-[11px] rounded-full bg-primary text-primary-foreground px-4 py-1.5 hover:opacity-90 transition-opacity duration-150 mt-4"
             >
               Save
             </button>
@@ -315,7 +316,7 @@ const QuoteView = ({ quote, attribution }: { quote: string; attribution?: string
 );
 
 /* ── Main widget ── */
-const StickyNoteWidget = ({ widgetId, config }: Props) => {
+const StickyNoteWidget = ({ widgetId, config, onRemove }: Props) => {
   const [editing, setEditing] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -333,17 +334,18 @@ const StickyNoteWidget = ({ widgetId, config }: Props) => {
       .eq("id", widgetId);
   };
 
-  const handleRemove = async () => {
-    await supabase.from("dashboard_widgets").delete().eq("id", widgetId);
-    // Widget will disappear on next render cycle from parent
+  const handleRemove = () => {
+    if (onRemove) onRemove();
   };
 
-  // Not initialized → open modal immediately
+  // Not initialized → open modal immediately. Closing without saving removes it.
   if (!initialized) {
     return (
       <StickyModal
         open={true}
-        onOpenChange={() => {}}
+        onOpenChange={(o) => {
+          if (!o) handleRemove();
+        }}
         initial={null}
         onSave={handleSave}
       />
