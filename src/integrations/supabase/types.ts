@@ -227,6 +227,42 @@ export type Database = {
           },
         ]
       }
+      counters: {
+        Row: {
+          count: number
+          counter_type: Database["public"]["Enums"]["counter_type"]
+          created_at: string
+          id: string
+          label: string
+          last_reset: string | null
+          start_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          count?: number
+          counter_type?: Database["public"]["Enums"]["counter_type"]
+          created_at?: string
+          id?: string
+          label: string
+          last_reset?: string | null
+          start_date?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          count?: number
+          counter_type?: Database["public"]["Enums"]["counter_type"]
+          created_at?: string
+          id?: string
+          label?: string
+          last_reset?: string | null
+          start_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       dashboard_widgets: {
         Row: {
           config: Json | null
@@ -343,6 +379,42 @@ export type Database = {
           },
         ]
       }
+      journal_entries: {
+        Row: {
+          content: string | null
+          created_at: string
+          id: string
+          mode: Database["public"]["Enums"]["journal_mode"]
+          mood_after: string | null
+          mood_before: string | null
+          updated_at: string
+          user_id: string
+          visibility: Database["public"]["Enums"]["journal_visibility"]
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          mode?: Database["public"]["Enums"]["journal_mode"]
+          mood_after?: string | null
+          mood_before?: string | null
+          updated_at?: string
+          user_id: string
+          visibility?: Database["public"]["Enums"]["journal_visibility"]
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          mode?: Database["public"]["Enums"]["journal_mode"]
+          mood_after?: string | null
+          mood_before?: string | null
+          updated_at?: string
+          user_id?: string
+          visibility?: Database["public"]["Enums"]["journal_visibility"]
+        }
+        Relationships: []
+      }
       listener_profiles: {
         Row: {
           bio: string | null
@@ -403,6 +475,44 @@ export type Database = {
         }
         Relationships: []
       }
+      memory_shelf: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          label: string | null
+          source_entry_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          label?: string | null
+          source_entry_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          label?: string | null
+          source_entry_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memory_shelf_source_entry_id_fkey"
+            columns: ["source_entry_id"]
+            isOneToOne: false
+            referencedRelation: "journal_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           content: string
@@ -444,6 +554,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      mood_logs: {
+        Row: {
+          created_at: string
+          emotional_weather:
+            | Database["public"]["Enums"]["emotional_weather"]
+            | null
+          id: string
+          need_now: string | null
+          primary_feeling: string | null
+          reason: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emotional_weather?:
+            | Database["public"]["Enums"]["emotional_weather"]
+            | null
+          id?: string
+          need_now?: string | null
+          primary_feeling?: string | null
+          reason?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emotional_weather?:
+            | Database["public"]["Enums"]["emotional_weather"]
+            | null
+          id?: string
+          need_now?: string | null
+          primary_feeling?: string | null
+          reason?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -690,6 +836,23 @@ export type Database = {
       is_moderator: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
+      counter_type: "days_since" | "days_streak" | "count_up" | "count_down"
+      emotional_weather:
+        | "sunny"
+        | "cloudy"
+        | "stormy"
+        | "foggy"
+        | "calm"
+        | "rainy"
+        | "windy"
+      journal_mode:
+        | "free"
+        | "guided"
+        | "bullet"
+        | "unspeakable"
+        | "one_sentence"
+        | "prompted"
+      journal_visibility: "private" | "shared"
       session_status: "waiting" | "active" | "ended"
     }
     CompositeTypes: {
@@ -818,6 +981,25 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      counter_type: ["days_since", "days_streak", "count_up", "count_down"],
+      emotional_weather: [
+        "sunny",
+        "cloudy",
+        "stormy",
+        "foggy",
+        "calm",
+        "rainy",
+        "windy",
+      ],
+      journal_mode: [
+        "free",
+        "guided",
+        "bullet",
+        "unspeakable",
+        "one_sentence",
+        "prompted",
+      ],
+      journal_visibility: ["private", "shared"],
       session_status: ["waiting", "active", "ended"],
     },
   },
