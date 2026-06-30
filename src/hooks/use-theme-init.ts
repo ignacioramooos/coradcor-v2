@@ -55,10 +55,7 @@ export function useThemeInit() {
     };
     apply();
 
-    const { data: { subscription }, error: subError } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (subError) {
-        console.error("Auth subscription error:", subError);
-      }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
       if (!session) {
         document.documentElement.setAttribute("data-theme", "light");
       } else {
