@@ -28,12 +28,16 @@ const NotFound = () => {
           maybe a typo, maybe a path that quietly moved.
         </p>
         <div className="mt-7 flex flex-col items-stretch gap-2 sm:flex-row sm:justify-center">
-          <EchoButton asChild variant="solid" size="md" className="rounded-full px-6">
-            <Link to="/">Return home</Link>
-          </EchoButton>
-          <EchoButton asChild variant="outline" size="md" className="rounded-full px-6">
-            <Link to="/about">About Cor ad Cor</Link>
-          </EchoButton>
+          <Link to="/" className="no-underline">
+            <EchoButton variant="solid" size="md" className="w-full rounded-full px-6 sm:w-auto">
+              Return home
+            </EchoButton>
+          </Link>
+          <Link to="/about" className="no-underline">
+            <EchoButton variant="outline" size="md" className="w-full rounded-full px-6 sm:w-auto">
+              About Cor ad Cor
+            </EchoButton>
+          </Link>
         </div>
       </div>
     </div>
