@@ -111,9 +111,11 @@ const AppInner = () => {
 };
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <AppInner />
-  </QueryClientProvider>
+  <ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <AppInner />
+    </QueryClientProvider>
+  </ErrorBoundary>
 );
 
 export default App;
