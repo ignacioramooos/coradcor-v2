@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = "https://ocnteanmgkvffnjnanhe.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9jbnRlYW5tZ2t2ZmZuam5hbmhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0OTMwODQsImV4cCI6MjA5MDA2OTA4NH0.QDi4yZoXggIJkwWEOQxxl_kuIcNsaNlX-C3XM3lyDos";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_TeTx45O0dVOIKZlfcR5jJQ_XXuGY02s";
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
