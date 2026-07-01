@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { useRealtimeMessages, useRealtimeSession } from "@/hooks/use-realtime-chat";
+import { useRealtimeMessages, useRealtimeSession, type Message } from "@/hooks/use-realtime-chat";
 import { detectCrisisKeywords } from "@/lib/crisis-detector";
 import { moderateContent, applyStrike } from "@/lib/moderate";
 import { CrisisBanner } from "@/components/echo/chat/CrisisBanner";
@@ -24,7 +24,7 @@ const ChatRoom = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
   const { session, loading: sessionLoading } = useRealtimeSession(sessionId);
-  const { messages, loading: messagesLoading } = useRealtimeMessages(sessionId);
+  const { messages, loading: messagesLoading, appendMessage } = useRealtimeMessages(sessionId);
 
   const [userId, setUserId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
@@ -64,7 +64,7 @@ const ChatRoom = () => {
       const endAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
       (async () => {
         try {
-          // Only write if still null — defensive race guard.
+          // Only write if still null - defensive race guard.
           const { error } = await supabase
             .from("sessions")
             .update({ timer_end_at: endAt } as any)
@@ -140,13 +140,20 @@ const ChatRoom = () => {
     }
 
     try {
-      const { error } = await supabase.from("messages").insert({
-        session_id: sessionId,
-        sender_id: userId,
-        content,
-      });
+      const { data, error } = await supabase
+        .from("messages")
+        .insert({
+          session_id: sessionId,
+          sender_id: userId,
+          content,
+        })
+        .select("id, session_id, sender_id, content, sent_at, flagged")
+        .single();
       if (error) {
         throw error;
+      }
+      if (data) {
+        appendMessage(data as Message);
       }
     } catch (err) {
       console.error("Failed to send message:", err);
@@ -155,7 +162,7 @@ const ChatRoom = () => {
     } finally {
       setSending(false);
     }
-  }, [input, sending, sessionId, userId, kicked, isSeeker]);
+  }, [input, sending, sessionId, userId, kicked, isSeeker, appendMessage]);
 
   const handleEndSession = async () => {
     if (!sessionId || !userId) return;
@@ -276,7 +283,7 @@ const ChatRoom = () => {
         {/* Crisis info overlay */}
         {showCrisisInfo && <CrisisInfoOverlay onClose={() => setShowCrisisInfo(false)} />}
 
-        {/* Messages container — single scroll surface lives inside ChatMessages */}
+        {/* Messages container - single scroll surface lives inside ChatMessages */}
         <div className="flex-1 min-w-0 flex flex-col min-h-0">
           <ChatMessages
             messages={messages}
@@ -299,25 +306,25 @@ const ChatRoom = () => {
       {/* Crisis banner */}
       {showCrisisBanner && <CrisisBanner />}
 
-      {/* Waiting state — role-specific */}
+      {/* Waiting state - role-specific */}
       {isWaiting && (
         <div className="flex-1 flex items-center justify-center px-4">
           {isSeeker ? (
             <div className="text-center">
-              <p className="font-display text-[24px] text-foreground">Waiting for a Listener…</p>
+              <p className="font-display text-[24px] text-foreground">Waiting for a Listener...</p>
               <p className="font-body text-[13px] text-muted-foreground mt-2">
                 A trained Listener will accept your session shortly. You'll be connected automatically.
               </p>
             </div>
           ) : isListener ? (
             <div className="text-center">
-              <p className="font-display text-[20px] text-foreground">Connecting…</p>
+              <p className="font-display text-[20px] text-foreground">Connecting...</p>
               <p className="font-body text-[13px] text-muted-foreground mt-1">
                 Setting up the session. You'll be connected in a moment.
               </p>
             </div>
           ) : (
-            <p className="font-body text-[13px] text-muted-foreground">Loading session…</p>
+            <p className="font-body text-[13px] text-muted-foreground">Loading session...</p>
           )}
         </div>
       )}
@@ -334,7 +341,7 @@ const ChatRoom = () => {
       ) : isListener ? (
         <div className="border-t border-border px-3 py-3">
           <p className="font-body text-[12px] text-muted-foreground text-center">
-            Establishing connection…
+            Establishing connection...
           </p>
         </div>
       ) : null}
