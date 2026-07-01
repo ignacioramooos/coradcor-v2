@@ -2,9 +2,8 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { formatSignupError } from "@/lib/auth-errors";
-import { getAuthRedirectUrl } from "@/lib/oauth";
+import { requestEmailSignup } from "@/lib/email-signup";
 import { AuthShell } from "@/components/echo/AuthShell";
 import { EchoButton } from "@/components/echo/EchoButton";
 import { EchoInput } from "@/components/echo/EchoInput";
@@ -31,21 +30,18 @@ const Signup = () => {
     setLoading(true);
     setError("");
 
-    const { error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { role },
-        emailRedirectTo: getAuthRedirectUrl(),
-      },
-    });
-
-    if (signUpError) {
-      setError(formatSignupError(signUpError));
+    try {
+      await requestEmailSignup({
+        email,
+        password,
+        role,
+        metadata: { role },
+      });
+    } catch (signUpError) {
+      setError(formatSignupError(signUpError instanceof Error ? signUpError : { message: "Could not create your account." }));
       setLoading(false);
       return;
     }
-
     // Show confirmation message — profile will be created in AuthCallback after email verification
     setLoading(false);
     setError("");

@@ -1,11 +1,10 @@
 import { useState, useRef, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatSignupError } from "@/lib/auth-errors";
-import { getAuthRedirectUrl } from "@/lib/oauth";
-import { createProfileForRole } from "@/lib/profiles";
+import { requestEmailSignup } from "@/lib/email-signup";
 import { AuthShell } from "@/components/echo/AuthShell";
 import { EchoButton } from "@/components/echo/EchoButton";
 import { EchoInput } from "@/components/echo/EchoInput";
@@ -15,7 +14,6 @@ import GoogleSignInButton from "@/components/echo/GoogleSignInButton";
 const HCAPTCHA_SITE_KEY = "b522d150-2c12-4678-bbc6-82bee8fce844";
 
 const SeekerSignup = () => {
-  const navigate = useNavigate();
   const { t } = useTranslation();
   const captchaRef = useRef<HCaptcha>(null);
   const [username, setUsername] = useState("");
@@ -58,44 +56,23 @@ const SeekerSignup = () => {
       return;
     }
 
-    const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
+    try {
+      await requestEmailSignup({
+        email,
+        password,
+        role: "seeker",
         captchaToken,
-        data: {
-          role: "seeker",
+        metadata: {
           username: username.trim(),
         },
-        emailRedirectTo: getAuthRedirectUrl(),
-      },
-    });
-
-    console.log('[SeekerSignup] SignUp response:', { user: signUpData.user?.id, error: signUpError });
-
-    if (signUpError) {
-      setError(formatSignupError(signUpError));
+      });
+    } catch (signUpError) {
+      setError(formatSignupError(signUpError instanceof Error ? signUpError : { message: "Could not create your account." }));
       setLoading(false);
       captchaRef.current?.resetCaptcha();
       setCaptchaToken(null);
       return;
     }
-
-    if (signUpData.user && signUpData.session) {
-      try {
-        console.log('[SeekerSignup] Creating seeker profile for user:', signUpData.user.id);
-        await createProfileForRole(signUpData.user, "seeker", { username: username.trim() });
-        console.log('[SeekerSignup] Profile created, redirecting to dashboard');
-        navigate("/dashboard/seeker", { replace: true });
-        return;
-      } catch (profileError) {
-        console.error('[SeekerSignup] Profile creation failed:', profileError);
-        setError(profileError instanceof Error ? profileError.message : "Could not create seeker profile.");
-        setLoading(false);
-        return;
-      }
-    }
-
     setLoading(false);
     setDone(true);
   };
@@ -113,7 +90,24 @@ const SeekerSignup = () => {
             <button
               type="button"
               onClick={async () => {
-                await supabase.auth.resend({ type: "signup", email });
+                setError("");
+                setLoading(true);
+                try {
+                  await requestEmailSignup({
+                    email,
+                    password,
+                    role: "seeker",
+                    captchaToken,
+                    resend: true,
+                    metadata: { username: username.trim() },
+                  });
+                } catch (resendError) {
+                  setError(formatSignupError(resendError instanceof Error ? resendError : { message: "Could not resend confirmation email." }));
+                  captchaRef.current?.resetCaptcha();
+                  setCaptchaToken(null);
+                } finally {
+                  setLoading(false);
+                }
               }}
               className="text-foreground underline echo-fade"
             >

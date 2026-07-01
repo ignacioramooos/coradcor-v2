@@ -6,7 +6,7 @@ import { AuthShell } from "@/components/echo/AuthShell";
 import { EchoButton } from "@/components/echo/EchoButton";
 import { EchoInput } from "@/components/echo/EchoInput";
 import { formatResetError } from "@/lib/auth-errors";
-import { getAuthRedirectUrl } from "@/lib/oauth";
+import { requestPasswordResetEmail } from "@/lib/reset-email";
 
 const ResetPassword = () => {
   const { t } = useTranslation();
@@ -43,16 +43,13 @@ const ResetPassword = () => {
     setLoading(true);
     setError("");
 
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${getAuthRedirectUrl()}?type=recovery`,
-    });
-
-    if (resetError) {
-      setError(formatResetError(resetError));
+    try {
+      await requestPasswordResetEmail(email);
+    } catch (resetError) {
+      setError(formatResetError(resetError instanceof Error ? resetError : { message: "Could not send reset email." }));
       setLoading(false);
       return;
     }
-
     setSent(true);
     setLoading(false);
   };

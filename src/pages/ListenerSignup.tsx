@@ -3,14 +3,12 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatSignupError } from "@/lib/auth-errors";
-import { getAuthRedirectUrl } from "@/lib/oauth";
-import { createProfileForRole } from "@/lib/profiles";
+import { requestEmailSignup } from "@/lib/email-signup";
 import Step1BasicInfo from "@/components/echo/signup/Step1BasicInfo";
 import Step2Profile from "@/components/echo/signup/Step2Profile";
 import Step3Topics from "@/components/echo/signup/Step3Topics";
 import Step4Languages from "@/components/echo/signup/Step4Languages";
 import Step5Verification from "@/components/echo/signup/Step5Verification";
-import WelcomeScreen from "@/components/echo/signup/WelcomeScreen";
 
 const TOTAL_STEPS = 5;
 
@@ -45,15 +43,12 @@ const ListenerSignup = () => {
     setLoading(true);
     setError("");
 
-    console.log('[ListenerSignup] Starting signup with metadata:', { role: 'listener', username: data.username });
-
-    // Store all profile data in user_metadata — profile will be created in AuthCallback after email confirmation
-    const { data: signUpData, error: authErr } = await supabase.auth.signUp({
-      email: data.email,
-      password: data.password,
-      options: {
-        data: {
-          role: "listener",
+    try {
+      await requestEmailSignup({
+        email: data.email,
+        password: data.password,
+        role: "listener",
+        metadata: {
           first_name: data.firstName,
           last_name: data.lastName,
           country: data.country,
@@ -66,29 +61,12 @@ const ListenerSignup = () => {
           topics_lived_experience: data.lived || [],
           languages: data.languages || [],
         },
-        emailRedirectTo: getAuthRedirectUrl(),
-      },
-    });
-
-    console.log('[ListenerSignup] SignUp response:', { user: signUpData.user?.id, error: authErr });
-
-    if (authErr) { setError(formatSignupError(authErr)); setLoading(false); return; }
-
-    if (signUpData.user && signUpData.session) {
-      try {
-        console.log('[ListenerSignup] Creating listener profile for user:', signUpData.user.id);
-        await createProfileForRole(signUpData.user, "listener", data);
-        console.log('[ListenerSignup] Profile created, redirecting to dashboard');
-        window.location.href = "/dashboard/listener";
-        return;
-      } catch (profileError) {
-        console.error('[ListenerSignup] Profile creation failed:', profileError);
-        setError(profileError instanceof Error ? profileError.message : "Could not create listener profile.");
-        setLoading(false);
-        return;
-      }
+      });
+    } catch (authErr) {
+      setError(formatSignupError(authErr instanceof Error ? authErr : { message: "Could not create your account." }));
+      setLoading(false);
+      return;
     }
-
     setLoading(false);
     setDone(true);
   };
@@ -106,7 +84,33 @@ const ListenerSignup = () => {
             <button
               type="button"
               onClick={async () => {
-                await supabase.auth.resend({ type: "signup", email: data.email });
+                setError("");
+                setLoading(true);
+                try {
+                  await requestEmailSignup({
+                    email: data.email,
+                    password: data.password,
+                    role: "listener",
+                    resend: true,
+                    metadata: {
+                      first_name: data.firstName,
+                      last_name: data.lastName,
+                      country: data.country,
+                      gender: data.gender,
+                      username: data.username,
+                      bio: data.bio,
+                      selected_avatar: data.selectedAvatar,
+                      topics_comfortable: data.comfortable || [],
+                      topics_avoid: data.avoid || [],
+                      topics_lived_experience: data.lived || [],
+                      languages: data.languages || [],
+                    },
+                  });
+                } catch (resendError) {
+                  setError(formatSignupError(resendError instanceof Error ? resendError : { message: "Could not resend confirmation email." }));
+                } finally {
+                  setLoading(false);
+                }
               }}
               className="text-foreground underline echo-fade"
             >
