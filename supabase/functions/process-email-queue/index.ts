@@ -7,6 +7,106 @@ const DEFAULT_SEND_DELAY_MS = 200
 const DEFAULT_AUTH_TTL_MINUTES = 15
 const DEFAULT_TRANSACTIONAL_TTL_MINUTES = 60
 
+type EmailPayload = Record<string, unknown> & {
+  to?: unknown
+  from?: unknown
+  subject?: unknown
+  html?: unknown
+  text?: unknown
+  purpose?: unknown
+  label?: unknown
+  idempotency_key?: unknown
+  unsubscribe_token?: unknown
+  message_id?: unknown
+  sender_domain?: unknown
+}
+
+class EmailProviderError extends Error {
+  status?: number
+  retryAfterSeconds?: number | null
+
+  constructor(message: string, status?: number, retryAfterSeconds?: number | null) {
+    super(message)
+    this.name = 'EmailProviderError'
+    this.status = status
+    this.retryAfterSeconds = retryAfterSeconds
+  }
+}
+
+const asString = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() ? value.trim() : null
+
+const parseEmailAddress = (value: unknown): { email: string; name?: string } | null => {
+  const raw = asString(value)
+  if (!raw) return null
+
+  const match = raw.match(/^(.+?)\s*<([^>]+)>$/)
+  if (match) {
+    const name = match[1].trim().replace(/^['"]|['"]$/g, '')
+    const email = match[2].trim()
+    return email ? { email, name: name || undefined } : null
+  }
+
+  return raw.includes('@') ? { email: raw } : null
+}
+
+const getBrevoApiKey = () =>
+  Deno.env.get('BREVO_API_KEY') ??
+  Deno.env.get('SENDINBLUE_API_KEY') ??
+  Deno.env.get('BREVO_SMTP_KEY') ??
+  Deno.env.get('BREVO_SMTP_PASSWORD')
+
+async function sendBrevoEmail(payload: EmailPayload, apiKey: string): Promise<void> {
+  const to = asString(payload.to)
+  const subject = asString(payload.subject)
+  const html = asString(payload.html)
+  const text = asString(payload.text)
+  const label = asString(payload.label)
+  const messageId = asString(payload.message_id)
+
+  if (!to || !subject || (!html && !text)) {
+    throw new EmailProviderError('Email payload is missing recipient, subject, or content')
+  }
+
+  const configuredFrom = Deno.env.get('BREVO_FROM_EMAIL')
+    ? {
+        email: Deno.env.get('BREVO_FROM_EMAIL')!,
+        name: Deno.env.get('BREVO_FROM_NAME') ?? 'Cor ad Cor',
+      }
+    : null
+  const sender = configuredFrom ?? parseEmailAddress(payload.from)
+  if (!sender?.email) {
+    throw new EmailProviderError('Brevo sender email is not configured')
+  }
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'api-key': apiKey,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: to }],
+      subject,
+      htmlContent: html ?? undefined,
+      textContent: text ?? undefined,
+      tags: label ? [label] : undefined,
+      headers: messageId ? { 'X-Cor-Ad-Cor-Message-Id': messageId } : undefined,
+    }),
+  })
+
+  if (!response.ok) {
+    const retryAfter = Number(response.headers.get('retry-after'))
+    const body = await response.text()
+    throw new EmailProviderError(
+      `Brevo API error: ${response.status} ${body}`.slice(0, 1000),
+      response.status,
+      Number.isFinite(retryAfter) ? retryAfter : null
+    )
+  }
+}
 // Check if an error is a rate-limit (429) response.
 // Uses EmailAPIError.status when available (email-js >=0.x with structured errors),
 // falls back to parsing the error message for older versions.
@@ -79,11 +179,12 @@ async function moveToDlq(
 }
 
 Deno.serve(async (req) => {
-  const apiKey = Deno.env.get('LOVABLE_API_KEY')
+  const brevoApiKey = getBrevoApiKey()
+  const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
-  if (!apiKey || !supabaseUrl || !supabaseServiceKey) {
+  if ((!brevoApiKey && !lovableApiKey) || !supabaseUrl || !supabaseServiceKey) {
     console.error('Missing required environment variables')
     return new Response(
       JSON.stringify({ error: 'Server configuration error' }),
@@ -249,25 +350,31 @@ Deno.serve(async (req) => {
       }
 
       try {
-        await sendLovableEmail(
-          {
-            to: payload.to,
-            from: payload.from,
-            sender_domain: payload.sender_domain,
-            subject: payload.subject,
-            html: payload.html,
-            text: payload.text,
-            purpose: payload.purpose,
-            label: payload.label,
-            idempotency_key: payload.idempotency_key,
-            unsubscribe_token: payload.unsubscribe_token,
-            message_id: payload.message_id,
-          },
-          // sendUrl is optional — when LOVABLE_SEND_URL is not set, the library
-          // falls back to the default Lovable API endpoint (https://api.lovable.dev).
-          // Set LOVABLE_SEND_URL as a Supabase secret to override (e.g. for local dev).
-          { apiKey, sendUrl: Deno.env.get('LOVABLE_SEND_URL') }
-        )
+        if (brevoApiKey) {
+          await sendBrevoEmail(payload, brevoApiKey)
+        } else if (lovableApiKey) {
+          await sendLovableEmail(
+            {
+              to: payload.to,
+              from: payload.from,
+              sender_domain: payload.sender_domain,
+              subject: payload.subject,
+              html: payload.html,
+              text: payload.text,
+              purpose: payload.purpose,
+              label: payload.label,
+              idempotency_key: payload.idempotency_key,
+              unsubscribe_token: payload.unsubscribe_token,
+              message_id: payload.message_id,
+            },
+            // sendUrl is optional - when LOVABLE_SEND_URL is not set, the library
+            // falls back to the default Lovable API endpoint (https://api.lovable.dev).
+            // Set LOVABLE_SEND_URL as a Supabase secret to override (e.g. for local dev).
+            { apiKey: lovableApiKey, sendUrl: Deno.env.get('LOVABLE_SEND_URL') }
+          )
+        } else {
+          throw new EmailProviderError('No email provider is configured')
+        }
 
         // Log success
         await supabase.from('email_send_log').insert({
@@ -326,7 +433,7 @@ Deno.serve(async (req) => {
         // 403 means emails are disabled for this project — retrying won't help.
         // Move straight to DLQ and stop processing the rest of the batch.
         if (isForbidden(error)) {
-          await moveToDlq(supabase, queue, msg, 'Emails disabled for this project')
+          await moveToDlq(supabase, queue, msg, errorMsg.slice(0, 1000))
           return new Response(
             JSON.stringify({ processed: totalProcessed, stopped: 'emails_disabled' }),
             { headers: { 'Content-Type': 'application/json' } }
