@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MoreVertical } from "lucide-react";
 import { EchoButton } from "@/components/echo/EchoButton";
@@ -8,6 +9,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useDailyQuote } from "@/hooks/use-quote";
+import { supabase } from "@/integrations/supabase/client";
+import { dashboardForRole, resolveUserRole } from "@/lib/resolve-role";
 
 const seekerNotes = [
   "Write freely, or just one sentence.",
@@ -209,7 +212,37 @@ const Footer = ({
 );
 
 const Index = () => {
+  const navigate = useNavigate();
   const { quote: dailyQuote, loading: dailyLoading } = useDailyQuote();
+
+  useEffect(() => {
+    if (window.location.search || window.location.hash) return;
+
+    let cancelled = false;
+
+    const routeExistingSession = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session || cancelled) return;
+
+      const role = await resolveUserRole(session.user.id);
+      if (cancelled) return;
+
+      if (role === "listener" || role === "seeker") {
+        navigate(dashboardForRole(role), { replace: true });
+        return;
+      }
+
+      navigate("/onboarding", { replace: true });
+    };
+
+    routeExistingSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">

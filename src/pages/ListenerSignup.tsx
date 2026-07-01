@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatSignupError } from "@/lib/auth-errors";
+import { getAuthRedirectUrl } from "@/lib/oauth";
 import { createProfileForRole } from "@/lib/profiles";
 import Step1BasicInfo from "@/components/echo/signup/Step1BasicInfo";
 import Step2Profile from "@/components/echo/signup/Step2Profile";
@@ -65,7 +66,7 @@ const ListenerSignup = () => {
           topics_lived_experience: data.lived || [],
           languages: data.languages || [],
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: getAuthRedirectUrl(),
       },
     });
 

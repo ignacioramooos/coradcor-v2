@@ -7,7 +7,7 @@ import { AuthShell } from "@/components/echo/AuthShell";
 import { EchoButton } from "@/components/echo/EchoButton";
 import { EchoInput } from "@/components/echo/EchoInput";
 import { resolveUserRole, dashboardForRole } from "@/lib/resolve-role";
-import { formatLoginError } from "@/lib/auth-errors";
+import { formatAuthRedirectError, formatLoginError } from "@/lib/auth-errors";
 import { createProfileForRole } from "@/lib/profiles";
 import GoogleSignInButton from "@/components/echo/GoogleSignInButton";
 
@@ -18,7 +18,10 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => {
+    const errorParam = new URLSearchParams(window.location.search).get("error");
+    return formatAuthRedirectError(errorParam);
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

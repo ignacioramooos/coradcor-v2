@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatSignupError } from "@/lib/auth-errors";
+import { getAuthRedirectUrl } from "@/lib/oauth";
 import { createProfileForRole } from "@/lib/profiles";
 import { AuthShell } from "@/components/echo/AuthShell";
 import { EchoButton } from "@/components/echo/EchoButton";
@@ -66,7 +67,7 @@ const SeekerSignup = () => {
           role: "seeker",
           username: username.trim(),
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: getAuthRedirectUrl(),
       },
     });
 

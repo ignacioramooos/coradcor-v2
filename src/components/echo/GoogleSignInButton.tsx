@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getAuthRedirectUrl, OAUTH_INTENT_ROLE_KEY } from "@/lib/oauth";
 
 interface Props {
   label?: string;
   intentRole?: "seeker" | "listener";
 }
 
-const OAUTH_INTENT_ROLE_KEY = "coradcor.oauth.intentRole";
 
 const GoogleSignInButton = ({ label = "Continue with Google", intentRole }: Props) => {
   const [loading, setLoading] = useState(false);
@@ -23,19 +23,28 @@ const GoogleSignInButton = ({ label = "Continue with Google", intentRole }: Prop
         window.localStorage.removeItem(OAUTH_INTENT_ROLE_KEY);
       }
 
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: getAuthRedirectUrl(),
           queryParams: { access_type: "offline", prompt: "select_account" },
+          skipBrowserRedirect: true,
         },
       });
 
       if (oauthError) {
         setError(oauthError.message || "Google sign-in failed. Please try again.");
         setLoading(false);
+        return;
       }
-      // On success the browser is redirected to Google; nothing else to do.
+
+      if (!data.url) {
+        setError("Google sign-in could not start. Please try again.");
+        setLoading(false);
+        return;
+      }
+
+      window.location.assign(data.url);
     } catch {
       setError("Google sign-in failed. Please try again.");
       setLoading(false);

@@ -65,3 +65,25 @@ export const formatResetError = (error: AuthErrorLike | null | undefined) => {
   }
   return error.message || "Something went wrong. Please try again.";
 };
+
+export const formatAuthRedirectError = (error: string | null | undefined) => {
+  if (!error) return "";
+
+  const decoded = error.replace(/\+/g, " ");
+  const n = decoded.toLowerCase();
+
+  if (n === "oauth_failed") {
+    return "Google sign-in completed, but the app could not finish the session. Please try again.";
+  }
+  if (n === "profile_setup") {
+    return "You signed in, but we could not finish setting up your profile. Please try again.";
+  }
+  if (n.includes("access_denied")) {
+    return "Google sign-in was cancelled.";
+  }
+  if (n.includes("redirect") || n.includes("site url")) {
+    return "Google sign-in is misconfigured for this domain. Please contact support.";
+  }
+
+  return decoded || "We could not complete sign-in. Please try again.";
+};

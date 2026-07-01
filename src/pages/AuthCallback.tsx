@@ -3,8 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveUserRole, dashboardForRole } from "@/lib/resolve-role";
 import { createProfileForRole } from "@/lib/profiles";
-
-const OAUTH_INTENT_ROLE_KEY = "coradcor.oauth.intentRole";
+import { getOAuthErrorFromUrl, OAUTH_INTENT_ROLE_KEY } from "@/lib/oauth";
 
 const AuthCallback = () => {
   const navigate = useNavigate();
@@ -86,7 +85,7 @@ const AuthCallback = () => {
       //    detector didn't pick up the params, or implicit-flow tokens).
       const url = new URL(window.location.href);
       const code = url.searchParams.get("code");
-      const oauthError = url.searchParams.get("error") || url.searchParams.get("error_description");
+      const oauthError = getOAuthErrorFromUrl(url.href);
 
       if (oauthError) {
         console.error("OAuth provider error:", oauthError);
