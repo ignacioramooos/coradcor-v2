@@ -54,7 +54,13 @@ const getBrevoApiKey = () =>
   Deno.env.get('BREVO_API_KEY') ??
   Deno.env.get('SENDINBLUE_API_KEY') ??
   Deno.env.get('BREVO_SMTP_KEY') ??
-  Deno.env.get('BREVO_SMTP_PASSWORD')
+  Deno.env.get('BREVO_SMTP_PASSWORD') ??
+  Deno.env.get('SMTP_PASS') ??
+  Deno.env.get('SMTP_PASSWORD') ??
+  Deno.env.get('SMTP_KEY') ??
+  Deno.env.get('SUPABASE_AUTH_EMAIL_SMTP_PASS') ??
+  Deno.env.get('SUPABASE_AUTH_SMTP_PASS') ??
+  Deno.env.get('AUTH_EMAIL_SMTP_PASS')
 
 async function sendBrevoEmail(payload: EmailPayload, apiKey: string): Promise<void> {
   const to = asString(payload.to)
@@ -68,10 +74,15 @@ async function sendBrevoEmail(payload: EmailPayload, apiKey: string): Promise<vo
     throw new EmailProviderError('Email payload is missing recipient, subject, or content')
   }
 
-  const configuredFrom = Deno.env.get('BREVO_FROM_EMAIL')
+  const configuredFromEmail = Deno.env.get('BREVO_FROM_EMAIL') ?? Deno.env.get('SMTP_ADMIN_EMAIL')
+  const configuredFromName =
+    Deno.env.get('BREVO_FROM_NAME') ??
+    Deno.env.get('SMTP_SENDER_NAME') ??
+    'Cor ad Cor'
+  const configuredFrom = configuredFromEmail
     ? {
-        email: Deno.env.get('BREVO_FROM_EMAIL')!,
-        name: Deno.env.get('BREVO_FROM_NAME') ?? 'Cor ad Cor',
+        email: configuredFromEmail,
+        name: configuredFromName,
       }
     : null
   const sender = configuredFrom ?? parseEmailAddress(payload.from)
