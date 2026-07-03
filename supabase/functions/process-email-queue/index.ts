@@ -50,17 +50,29 @@ const parseEmailAddress = (value: unknown): { email: string; name?: string } | n
   return raw.includes('@') ? { email: raw } : null
 }
 
+const getEnv = (...names: string[]) => {
+  for (const name of names) {
+    const value = Deno.env.get(name)
+    if (value?.trim()) return value.trim()
+  }
+  return null
+}
+
 const getBrevoApiKey = () =>
-  Deno.env.get('BREVO_API_KEY') ??
-  Deno.env.get('SENDINBLUE_API_KEY') ??
-  Deno.env.get('BREVO_SMTP_KEY') ??
-  Deno.env.get('BREVO_SMTP_PASSWORD') ??
-  Deno.env.get('SMTP_PASS') ??
-  Deno.env.get('SMTP_PASSWORD') ??
-  Deno.env.get('SMTP_KEY') ??
-  Deno.env.get('SUPABASE_AUTH_EMAIL_SMTP_PASS') ??
-  Deno.env.get('SUPABASE_AUTH_SMTP_PASS') ??
-  Deno.env.get('AUTH_EMAIL_SMTP_PASS')
+  getEnv(
+    'BREVO_API_KEY',
+    'SENDINBLUE_API_KEY',
+    'BREVO_SMTP_KEY',
+    'BREVO_SMTP_PASSWORD',
+    'SMTP_PASS',
+    'SMTP_PASSWORD',
+    'SMTP_KEY',
+    'SUPABASE_AUTH_EMAIL_SMTP_PASS',
+    'SUPABASE_AUTH_SMTP_PASS',
+    'AUTH_EMAIL_SMTP_PASS',
+    'GOTRUE_SMTP_PASS',
+    'GOTRUE_SMTP_PASSWORD'
+  )
 
 async function sendBrevoEmail(payload: EmailPayload, apiKey: string): Promise<void> {
   const to = asString(payload.to)
@@ -74,10 +86,14 @@ async function sendBrevoEmail(payload: EmailPayload, apiKey: string): Promise<vo
     throw new EmailProviderError('Email payload is missing recipient, subject, or content')
   }
 
-  const configuredFromEmail = Deno.env.get('BREVO_FROM_EMAIL') ?? Deno.env.get('SMTP_ADMIN_EMAIL')
+  const configuredFromEmail = getEnv(
+    'BREVO_FROM_EMAIL',
+    'SMTP_ADMIN_EMAIL',
+    'GOTRUE_SMTP_ADMIN_EMAIL',
+    'AUTH_EMAIL_SMTP_ADMIN_EMAIL'
+  )
   const configuredFromName =
-    Deno.env.get('BREVO_FROM_NAME') ??
-    Deno.env.get('SMTP_SENDER_NAME') ??
+    getEnv('BREVO_FROM_NAME', 'SMTP_SENDER_NAME', 'GOTRUE_SMTP_SENDER_NAME') ??
     'Cor ad Cor'
   const configuredFrom = configuredFromEmail
     ? {
@@ -136,6 +152,7 @@ function isForbidden(error: unknown): boolean {
   }
   return error instanceof Error && error.message.includes('403')
 }
+
 
 // Extract Retry-After seconds from a structured EmailAPIError, or default to 60s.
 function getRetryAfterSeconds(error: unknown): number {
@@ -364,20 +381,21 @@ Deno.serve(async (req) => {
         if (brevoApiKey) {
           await sendBrevoEmail(payload, brevoApiKey)
         } else if (lovableApiKey) {
+          const lovablePayload = {
+            to: payload.to,
+            from: getEnv('LOVABLE_FROM_EMAIL', 'EMAIL_FROM') ?? payload.from,
+            sender_domain: getEnv('LOVABLE_SENDER_DOMAIN', 'EMAIL_SENDER_DOMAIN') ?? payload.sender_domain,
+            subject: payload.subject,
+            html: payload.html,
+            text: payload.text,
+            purpose: payload.purpose,
+            label: payload.label,
+            idempotency_key: payload.idempotency_key,
+            unsubscribe_token: payload.unsubscribe_token,
+            message_id: payload.message_id,
+          }
           await sendLovableEmail(
-            {
-              to: payload.to,
-              from: payload.from,
-              sender_domain: payload.sender_domain,
-              subject: payload.subject,
-              html: payload.html,
-              text: payload.text,
-              purpose: payload.purpose,
-              label: payload.label,
-              idempotency_key: payload.idempotency_key,
-              unsubscribe_token: payload.unsubscribe_token,
-              message_id: payload.message_id,
-            },
+            lovablePayload,
             // sendUrl is optional - when LOVABLE_SEND_URL is not set, the library
             // falls back to the default Lovable API endpoint (https://api.lovable.dev).
             // Set LOVABLE_SEND_URL as a Supabase secret to override (e.g. for local dev).
