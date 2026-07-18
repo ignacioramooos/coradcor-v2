@@ -37,6 +37,7 @@ const Settings = lazy(() => import("./pages/Settings.tsx"));
 const Terms = lazy(() => import("./pages/Terms.tsx"));
 const Why = lazy(() => import("./pages/Why.tsx"));
 const Report2026 = lazy(() => import("./pages/Report2026.tsx"));
+const Resources = lazy(() => import("./pages/Resources.tsx"));
 const Invite = lazy(() => import("./pages/Invite.tsx"));
 const ThankYou = lazy(() => import("./pages/ThankYou.tsx"));
 
