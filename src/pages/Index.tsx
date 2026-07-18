@@ -36,12 +36,21 @@ const Header = () => (
       >
         <span className="mr-1">●</span>Cor ad Cor
       </Link>
-      <nav className="hidden items-center gap-6 md:flex">
+      <nav className="hidden items-center gap-5 md:flex">
         <Link to="/why" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
           Why
         </Link>
         <Link to="/about" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
           About
+        </Link>
+        <Link to="/informe-2026" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
+          Informe
+        </Link>
+        <Link to="/thanks" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
+          Thanks
+        </Link>
+        <Link to="/signup/listener" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
+          Listen
         </Link>
         <Link to="/login" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
           Login
