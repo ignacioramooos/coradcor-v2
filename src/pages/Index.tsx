@@ -199,6 +199,9 @@ const Footer = ({
           <Link to="/why" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">
             Why
           </Link>
+          <Link to="/informe-2026" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">
+            Informe
+          </Link>
           <Link to="/privacy" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">
             Privacy
           </Link>
@@ -249,6 +252,19 @@ const Index = () => {
       <Header />
       <main className="mx-auto w-full max-w-[980px] px-4 sm:px-6">
         <HeroSection />
+        <Link
+          to="/informe-2026"
+          className="mt-2 flex items-center justify-between gap-4 rounded-[var(--radius)] border border-border/70 bg-card/50 px-5 py-4 no-underline echo-fade sm:px-6"
+        >
+          <span className="font-body text-[12px] leading-6 text-foreground">
+            <span className="mr-2 text-muted-foreground">●</span>
+            17 de julio · Informe Cor ad Cor sobre el Día Nacional de Prevención del Suicidio en Uruguay
+          </span>
+          <span className="hidden font-body text-[11px] uppercase tracking-[0.22em] text-muted-foreground sm:inline">
+            Leer →
+          </span>
+          <span className="font-body text-[13px] text-muted-foreground sm:hidden">→</span>
+        </Link>
         <DualRoleSection />
         <QuietPromise />
       </main>
