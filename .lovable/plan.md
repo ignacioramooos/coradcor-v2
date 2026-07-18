@@ -1,50 +1,49 @@
-## Referral system + Thank You wall
+## Objetivo
 
-### User flow
-1. Logged-in user visits a new **"Invite"** section (linked from their dashboard).
-2. They see their unique referral link: `https://coradcor.org/?ref=<code>` and a copy button, plus progress: "X / 5 friends joined".
-3. A visitor who lands with `?ref=<code>` has the code stored in `localStorage` (survives the signup flow, OAuth roundtrip, etc.).
-4. When that visitor completes signup (seeker or listener), the referral is recorded and attributed to the inviter.
-5. Once an inviter reaches **5 confirmed signups**, their display name is automatically added to the public **Thank You wall** at `/thanks` (also linked from the footer).
+Sacar "Informe" de la barra superior de la landing y reemplazarlo por un botón "Recursos" que abra una nueva página pública `/recursos`. Esa página lista recursos útiles (líneas de ayuda, guías, y publicaciones como el Informe 2026) desde donde se accede al informe.
 
-### Data model (new)
+## Cambios
 
-- `referral_codes` — one row per user
-  - `user_id` (PK, FK auth.users)
-  - `code` (unique, short slug, generated on first visit to Invite page)
-  - `display_name` (what shows on the wall; defaults to username, editable)
-  - `created_at`
+### 1. Nueva página `src/pages/Resources.tsx` (ruta `/recursos`)
 
-- `referrals` — one row per successful signup attributed to a code
-  - `id`, `referrer_user_id`, `referred_user_id` (unique), `code`, `created_at`
+Página pública, mismo layout editorial que `Report2026.tsx` (header + main centrado + footer sobrio). Estructura:
 
-- `thank_you_wall` — view (or table populated by trigger) of users with `count(referrals) >= 5`, exposing only `display_name` + `reached_at`. Publicly readable.
+- **Header** — reutiliza el header de la landing (logo · Volver).
+- **Intro** — una línea: "Un lugar tranquilo para encontrar ayuda, lecturas y herramientas."
+- **Sección "Líneas de ayuda"** — tarjetas con las líneas uruguayas que ya viven en `CrisisInfoOverlay.tsx` (Línea Vida 0800 0767, Salud Mental ASSE 0800 1920, Emergencias 911/105). Reutilizamos los mismos datos para mantener una sola fuente.
+- **Sección "Publicaciones"** — tarjetas de lectura. Primera y única por ahora:
+  - *Informe Cor ad Cor 2026 · Día Nacional de Prevención del Suicidio en Uruguay* → link a `/informe-2026`.
+- **Sección "Herramientas dentro de Cor ad Cor"** — links suaves a `/dashboard/breathe`, `/dashboard/journal`, `/aura` (accesibles solo con sesión; si no hay sesión, empujan a `/login`).
+- **Footer** — el mismo footer discreto del resto.
 
-### RLS & grants
-- `referral_codes`: owner can SELECT/INSERT/UPDATE their own row; `anon` gets SELECT on `(code, user_id)` only via a `SECURITY DEFINER` RPC `resolve_referral_code(code)` — the table itself is not anon-readable.
-- `referrals`: no direct client writes. Inserted by `SECURITY DEFINER` RPC `claim_referral(code)` called by the newly-signed-up user (so `auth.uid()` = referred user). Prevents self-referrals, duplicates, and referring an already-referred user.
-- `thank_you_wall`: `anon` + `authenticated` SELECT — only exposes `display_name` and the date they crossed 5.
+La página `/informe-2026` sigue existiendo y accesible; solo cambia cómo se llega a ella desde la landing.
 
-### Frontend pieces
-- `src/lib/referral.ts` — helpers: `captureRefFromUrl()`, `getStoredRef()`, `clearStoredRef()`, `claimReferralAfterSignup()`.
-- `src/pages/Index.tsx` — on mount, if `?ref=` present, store it in `localStorage` under `cac_ref`.
-- Signup success paths (`SeekerSignup`, `ListenerSignup`, `AuthCallback` for Google OAuth) — after session is confirmed, call `claim_referral` RPC with the stored code, then clear it.
-- `src/pages/Invite.tsx` (new) — protected route. Shows link, copy button, progress bar (`count / 5`), editable display name, and a live "you're on the wall!" state once 5 is reached.
-- `src/pages/ThankYou.tsx` (new) — public `/thanks` route rendering the wall (simple list, alphabetical or by date).
-- Add "Invite friends" entry in both dashboards; add "Thank You wall" link in the footer.
+### 2. Barra superior de la landing (`src/pages/Index.tsx`)
 
-### Edge cases handled
-- Ref code captured before login persists across OAuth redirect (localStorage, not sessionStorage).
-- Self-referral blocked in the RPC.
-- One referred user can only count once (unique on `referred_user_id`).
-- Claim is idempotent — safe to call on every post-signup mount.
-- Wall shows `display_name` only; no emails, no user IDs — preserves anonymity ethos.
-- i18n: all new strings go through `t()` and English locale file.
+- Desktop nav: reemplazar el link `Informe` por `Recursos` (mismo estilo). Orden final: **Why · About · Recursos · Thanks · Listen · Login**.
+- Menú móvil (`DropdownMenu`): reemplazar el item "Informe 2026" por "Recursos" apuntando a `/recursos`.
+- El banner sutil bajo el hero que hoy linkea a `/informe-2026` pasa a linkear a `/recursos` con copy adaptado ("Recursos y publicaciones · líneas de ayuda, guías, Informe 2026"). Alternativa: eliminarlo del hero, ya que ahora vive en la barra. Prefiero **eliminarlo** para no duplicar entrada y mantener la landing limpia — confirmar en implementación.
 
-### Order of work
-1. Migration: tables, RLS, grants, `resolve_referral_code` + `claim_referral` RPCs, `thank_you_wall` view.
-2. `src/lib/referral.ts` + capture on `Index.tsx`.
-3. Wire `claim_referral` call into seeker signup, listener signup, and `AuthCallback`.
-4. Build `Invite.tsx` + route + dashboard links.
-5. Build `ThankYou.tsx` + `/thanks` route + footer link.
-6. Add English i18n strings.
+### 3. Footer de la landing
+
+En el `<nav>` del footer, reemplazar el link "Informe" por "Recursos" (`/recursos`). El resto (About, Why, Thanks, Privacy, Terms) queda igual.
+
+### 4. Rutas (`src/App.tsx`)
+
+- Añadir `<Route path="/recursos" element={<Resources />} />` (lazy import).
+- Mantener `/informe-2026` y `/informe` como están (accesibles desde `/recursos`).
+
+## Fuera de alcance
+
+- No se cambian estilos globales ni tokens.
+- No se modifica el contenido del Informe 2026.
+- No se toca `CrisisInfoOverlay` (solo se reutilizan sus datos, replicados en la nueva página; si preferís que los extraiga a `src/data/help-lines.ts` para compartir, decilo).
+
+## Detalles técnicos
+
+Archivos afectados:
+- `src/pages/Resources.tsx` — nuevo.
+- `src/App.tsx` — nueva ruta lazy.
+- `src/pages/Index.tsx` — nav desktop, dropdown móvil, footer, banner del hero.
+
+Sin cambios de base de datos, sin edge functions, sin dependencias nuevas.
