@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { resolveUserRole, dashboardForRole } from "@/lib/resolve-role";
 import { createProfileForRole } from "@/lib/profiles";
 import { getOAuthErrorFromUrl, OAUTH_INTENT_ROLE_KEY } from "@/lib/oauth";
+import { claimReferralIfPending } from "@/lib/referral";
 
 const AuthCallback = () => {
   const navigate = useNavigate();
@@ -23,6 +24,9 @@ const AuthCallback = () => {
         navigate("/login?error=oauth_failed", { replace: true });
         return;
       }
+
+      // If they arrived via an invite link, attribute it now.
+      await claimReferralIfPending();
 
       // Recovery emails ship users here with type=recovery in the hash/query.
       const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));

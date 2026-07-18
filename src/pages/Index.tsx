@@ -11,6 +11,7 @@ import {
 import { useDailyQuote } from "@/hooks/use-quote";
 import { supabase } from "@/integrations/supabase/client";
 import { dashboardForRole, resolveUserRole } from "@/lib/resolve-role";
+import { captureRefFromUrl } from "@/lib/referral";
 
 const seekerNotes = [
   "Write freely, or just one sentence.",
@@ -202,6 +203,9 @@ const Footer = ({
           <Link to="/informe-2026" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">
             Informe
           </Link>
+          <Link to="/thanks" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">
+            Thanks
+          </Link>
           <Link to="/privacy" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">
             Privacy
           </Link>
@@ -219,6 +223,8 @@ const Index = () => {
   const { quote: dailyQuote, loading: dailyLoading } = useDailyQuote();
 
   useEffect(() => {
+    // Persist any ?ref=... before we decide whether to redirect logged-in users.
+    captureRefFromUrl();
     if (window.location.search || window.location.hash) return;
 
     let cancelled = false;

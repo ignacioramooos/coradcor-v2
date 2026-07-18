@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveUserRole, type UserRoleState } from "@/lib/resolve-role";
+import { claimReferralIfPending } from "@/lib/referral";
 
 type AllowedRole = "seeker" | "listener";
 
@@ -23,6 +24,9 @@ const ProtectedRoute = ({ children, allow }: ProtectedRouteProps) => {
         if (!cancelled) setRole("signed-out");
         return;
       }
+
+      // Fire-and-forget: if this user was invited, record the referral now.
+      claimReferralIfPending();
 
       const resolvedRole = await resolveUserRole(user.id);
       if (!cancelled) setRole(resolvedRole);
