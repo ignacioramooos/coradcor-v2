@@ -36,12 +36,21 @@ const Header = () => (
       >
         <span className="mr-1">●</span>Cor ad Cor
       </Link>
-      <nav className="hidden items-center gap-6 md:flex">
+      <nav className="hidden items-center gap-5 md:flex">
         <Link to="/why" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
           Why
         </Link>
         <Link to="/about" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
           About
+        </Link>
+        <Link to="/informe-2026" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
+          Informe
+        </Link>
+        <Link to="/thanks" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
+          Thanks
+        </Link>
+        <Link to="/signup/listener" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
+          Listen
         </Link>
         <Link to="/login" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">
           Login
@@ -69,6 +78,15 @@ const Header = () => (
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
               <Link to="/about">About Cor ad Cor</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+              <Link to="/informe-2026">Informe 2026</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+              <Link to="/thanks">Thank you wall</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+              <Link to="/signup/listener">Become a Listener</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
               <Link to="/privacy">Privacy policy</Link>
