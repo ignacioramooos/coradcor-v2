@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { BookText, Library, Activity, Wind, Sparkles } from "lucide-react";
+import { BookText, Library, Activity, Wind, Sparkles, Heart } from "lucide-react";
 
 /** Shared feature navigation links — shown on both Seeker and Listener dashboards */
 const SharedFeatureNav = () => (
@@ -22,6 +22,7 @@ const SharedFeatureNav = () => (
         { to: "/dashboard/patterns", label: "Patterns", icon: Activity },
         { to: "/dashboard/breathe", label: "Breathe", icon: Wind },
         { to: "/aura", label: "Aura", icon: Sparkles },
+        { to: "/invite", label: "Invite friends", icon: Heart },
       ].map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
