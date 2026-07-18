@@ -5,7 +5,9 @@ interface CrisisInfoOverlayProps {
 }
 
 const CRISIS_LINES = [
-  { country: "Uruguay", line: "0800 0767 (APEX)", hours: "24hs" },
+  { country: "Uruguay — Línea Vida", line: "0800 0767 · *0767 (celular)", hours: "24hs" },
+  { country: "Uruguay — Apoyo emocional (MSP)", line: "0800 1920", hours: "24hs" },
+  { country: "Uruguay — Emergencias", line: "911 / 105", hours: "24hs" },
   { country: "Argentina", line: "135 (Centro de Asistencia al Suicida)", hours: "24hs" },
   { country: "Chile", line: "600 360 7777", hours: "24hs" },
   { country: "Colombia", line: "106 (Línea de la Vida)", hours: "24hs" },

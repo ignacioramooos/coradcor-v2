@@ -36,6 +36,7 @@ const SeekerSignup = lazy(() => import("./pages/SeekerSignup.tsx"));
 const Settings = lazy(() => import("./pages/Settings.tsx"));
 const Terms = lazy(() => import("./pages/Terms.tsx"));
 const Why = lazy(() => import("./pages/Why.tsx"));
+const Report2026 = lazy(() => import("./pages/Report2026.tsx"));
 
 const queryClient = new QueryClient();
 
@@ -68,6 +69,8 @@ const AppInner = () => {
             <Route path="/why" element={<Why />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
+            <Route path="/informe-2026" element={<Report2026 />} />
+            <Route path="/informe" element={<Navigate to="/informe-2026" replace />} />
 
             <Route path="/signup/seeker" element={<SeekerSignup />} />
             <Route path="/signup/listener" element={<ListenerSignup />} />
