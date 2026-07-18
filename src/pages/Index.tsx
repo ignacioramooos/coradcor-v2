@@ -80,6 +80,15 @@ const Header = () => (
               <Link to="/about">About Cor ad Cor</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+              <Link to="/informe-2026">Informe 2026</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+              <Link to="/thanks">Thank you wall</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+              <Link to="/signup/listener">Become a Listener</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
               <Link to="/privacy">Privacy policy</Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
