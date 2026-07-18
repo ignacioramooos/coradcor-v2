@@ -735,6 +735,54 @@ export type Database = {
         }
         Relationships: []
       }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          display_name: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          display_name?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          display_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          referred_user_id: string
+          referrer_user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          referred_user_id: string
+          referrer_user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          referred_user_id?: string
+          referrer_user_id?: string
+        }
+        Relationships: []
+      }
       seeker_profiles: {
         Row: {
           created_at: string | null
@@ -957,7 +1005,16 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      thank_you_wall: {
+        Row: {
+          display_name: string | null
+          first_referral_at: string | null
+          latest_referral_at: string | null
+          referral_count: number | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       accept_chat_request: { Args: { request_id: string }; Returns: string }
@@ -965,6 +1022,7 @@ export type Database = {
         Args: { desired_username: string }
         Returns: boolean
       }
+      claim_referral: { Args: { _code: string }; Returns: boolean }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
@@ -991,6 +1049,7 @@ export type Database = {
           read_ct: number
         }[]
       }
+      resolve_referral_code: { Args: { _code: string }; Returns: string }
     }
     Enums: {
       counter_type: "days_since" | "days_streak" | "count_up" | "count_down"
