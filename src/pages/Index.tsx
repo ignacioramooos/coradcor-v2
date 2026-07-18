@@ -218,8 +218,8 @@ const Footer = ({
           <Link to="/why" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">
             Why
           </Link>
-          <Link to="/informe-2026" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">
-            Informe
+          <Link to="/recursos" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">
+            Recursos
           </Link>
           <Link to="/thanks" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">
             Thanks
