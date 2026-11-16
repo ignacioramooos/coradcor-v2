@@ -21,7 +21,7 @@ const NAV = [
   { to: "/thanks", key: "thanks", long: "thanksLong" },
 ] as const;
 
-const linkCls = "font-body text-[11px] uppercase tracking-[0.24em] no-underline echo-fade";
+const linkCls = "whitespace-nowrap font-body text-[11px] uppercase tracking-[0.24em] no-underline echo-fade";
 const itemCls = "rounded-[10px] font-body text-[12px] text-foreground cursor-pointer";
 
 const LanguageMenu = () => {
