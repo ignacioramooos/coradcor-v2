@@ -11,6 +11,7 @@ import ErrorBoundary from "./components/echo/ErrorBoundary.tsx";
 import OAuthRedirectGuard from "./components/echo/OAuthRedirectGuard.tsx";
 import Index from "./pages/Index.tsx";
 
+const Philosophy = lazy(() => import("./pages/Philosophy.tsx"));
 const About = lazy(() => import("./pages/About.tsx"));
 const AuraChat = lazy(() => import("./pages/AuraChat.tsx"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback.tsx"));
@@ -76,6 +77,8 @@ const AppInner = () => {
             <Route path="/informe-2026" element={<Report2026 />} />
             <Route path="/informe" element={<Navigate to="/informe-2026" replace />} />
             <Route path="/recursos" element={<Resources />} />
+            <Route path="/philosophy" element={<Philosophy />} />
+            <Route path="/filosofia" element={<Navigate to="/philosophy" replace />} />
             <Route path="/resources" element={<Navigate to="/recursos" replace />} />
             <Route path="/thanks" element={<ThankYou />} />
             <Route path="/invite" element={<ProtectedRoute><Invite /></ProtectedRoute>} />
