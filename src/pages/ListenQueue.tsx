@@ -1,10 +1,16 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Wind } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EchoButton } from "@/components/echo/EchoButton";
 import { EchoLogo } from "@/components/echo/EchoLogo";
+import {
+  completeDecompression,
+  loadCompassionState,
+  needsFatigueBreak,
+  type CompassionFatigueState,
+} from "@/lib/compassion-fatigue";
 
 interface WaitingSession {
   id: string;
@@ -24,6 +30,8 @@ const ListenQueue = () => {
   const [picking, setPicking] = useState<string | null>(null);
   const [claimError, setClaimError] = useState("");
   const [now, setNow] = useState(Date.now());
+  const [userId, setUserId] = useState<string | null>(null);
+  const [fatigueState, setFatigueState] = useState<CompassionFatigueState | null>(null);
 
   const loadSessions = useCallback(async () => {
     const db = supabase as any;
@@ -59,6 +67,8 @@ const ListenQueue = () => {
 
       if (!progress?.bot_passed) { navigate("/dashboard/listener"); return; }
 
+      setUserId(user.id);
+      setFatigueState(loadCompassionState(user.id));
       loadSessions();
     };
     check();
@@ -129,9 +139,18 @@ const ListenQueue = () => {
               <span>dashboard</span>
             </button>
           </div>
-          <span className="font-body text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-            {t("queue.title")}
-          </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard/letters")}
+              className="rounded-full border border-border/70 bg-card/70 px-3 py-1 font-body text-[10px] text-foreground hover:border-primary/40 echo-fade"
+            >
+              Bottle Letters Queue →
+            </button>
+            <span className="font-body text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+              {t("queue.title")}
+            </span>
+          </div>
         </div>
       </header>
 
@@ -152,6 +171,45 @@ const ListenQueue = () => {
         {claimError && (
           <div className="mt-4 rounded-xl border border-border bg-card/70 px-4 py-2.5">
             <p className="font-body text-[12px] text-foreground">{claimError}</p>
+          </div>
+        )}
+
+        {fatigueState && needsFatigueBreak(fatigueState) && (
+          <div
+            role="status"
+            className="mt-4 rounded-2xl border border-primary/40 bg-primary/[0.06] p-4 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-2.5">
+              <Wind className="h-4 w-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <p className="font-body text-[12px] font-medium text-foreground">
+                  Compassion Fatigue Guard ({fatigueState.consecutiveHeavyChats}/3 heavy chats)
+                </p>
+                <p className="font-body text-[11px] text-muted-foreground mt-0.5">
+                  You&apos;ve held space for 3+ consecutive heavy chats. Consider a 2-minute grounding break before accepting another live room.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <EchoButton
+                size="sm"
+                variant="outline"
+                onClick={() => navigate("/dashboard/listener")}
+                className="rounded-full"
+              >
+                Open Care Break
+              </EchoButton>
+              {userId && (
+                <EchoButton
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setFatigueState(completeDecompression(userId))}
+                  className="rounded-full text-muted-foreground"
+                >
+                  I feel rested
+                </EchoButton>
+              )}
+            </div>
           </div>
         )}
 

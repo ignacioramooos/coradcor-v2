@@ -1,6 +1,7 @@
 export const JOURNAL_MODES = [
   { id: "free", label: "Free" },
   { id: "guided", label: "Guided" },
+  { id: "dual_perspective", label: "Dual Perspective" },
   { id: "bullet", label: "Bullet" },
   { id: "unspeakable", label: "Unspeakable" },
   { id: "one_sentence", label: "One Sentence" },

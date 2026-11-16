@@ -1,13 +1,29 @@
 import { useState, useEffect, useMemo, type CSSProperties } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Award, ChevronDown, ChevronUp } from "lucide-react";
+import { Award, Check, ChevronDown, ChevronUp, Mail, ShieldAlert, Users, Wind } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EchoLogo } from "@/components/echo/EchoLogo";
 import { EchoButton } from "@/components/echo/EchoButton";
 import SharedFeatureNav from "@/components/echo/SharedFeatureNav";
 import CertificateGenerator from "@/components/echo/formation/CertificateGenerator";
 import { MAX_POINTS } from "@/components/echo/formation/formationContent";
+import {
+  computeListenerTier,
+  LISTENER_SPECIALIZATIONS,
+  loadListenerSpecializations,
+  saveListenerSpecializations,
+} from "@/lib/listener-tiers";
+import {
+  completeDecompression,
+  LISTENER_CARE_PODS,
+  loadCompassionState,
+  MANDATORY_DECOMPRESSION_SECONDS,
+  needsFatigueBreak,
+  recordHeavyChat,
+  toggleCarePodRsvp,
+  type CompassionFatigueState,
+} from "@/lib/compassion-fatigue";
 import { cn } from "@/lib/utils";
 
 interface FullSession {
@@ -89,6 +105,15 @@ const ListenerDashboard = () => {
 
   const [sessions, setSessions] = useState<FullSession[]>([]);
   const [ratings, setRatings] = useState<RatingRow[]>([]);
+  const [isModerator, setIsModerator] = useState(false);
+  const [specializations, setSpecializations] = useState<string[]>([]);
+  const [fatigueState, setFatigueState] = useState<CompassionFatigueState>({
+    consecutiveHeavyChats: 0,
+    lastDecompressionAt: null,
+    lastHeavyChatAt: null,
+    carePodRsvps: [],
+  });
+  const [decompressionSecs, setDecompressionSecs] = useState<number | null>(null);
 
   const loadAll = async () => {
     setLoadError(null);
@@ -97,7 +122,7 @@ const ListenerDashboard = () => {
 
     const { data: profile, error: profileError } = await supabase
       .from("listener_profiles")
-      .select("id, first_name, last_name, username")
+      .select("id, first_name, last_name, username, role")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -117,6 +142,7 @@ const ListenerDashboard = () => {
       first_name?: string | null;
       last_name?: string | null;
       username?: string | null;
+      role?: string | null;
     };
     const computedName =
       [profileRow.first_name, profileRow.last_name]
@@ -130,6 +156,9 @@ const ListenerDashboard = () => {
     setUserId(user.id);
     setEmail(userEmail);
     setListenerName(computedName);
+    setIsModerator(profileRow.role === "moderator");
+    setSpecializations(loadListenerSpecializations(user.id));
+    setFatigueState(loadCompassionState(user.id));
 
     const [progressRes, waitingRes, sessRes, ratingRes] = await Promise.all([
       supabase
@@ -180,6 +209,25 @@ const ListenerDashboard = () => {
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const decompressionRunning = decompressionSecs !== null && decompressionSecs > 0;
+
+  useEffect(() => {
+    if (!decompressionRunning) return;
+    const tmr = setInterval(() => {
+      setDecompressionSecs((prev) => {
+        if (prev === null || prev <= 1) return 0;
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(tmr);
+  }, [decompressionRunning]);
+
+  useEffect(() => {
+    if (decompressionSecs === 0 && userId) {
+      setFatigueState(completeDecompression(userId));
+    }
+  }, [decompressionSecs, userId]);
 
   // Realtime: update waiting queue count as requests appear/disappear
   useEffect(() => {
@@ -258,6 +306,22 @@ const ListenerDashboard = () => {
   const stepsDone = formationProgress?.steps_completed.length ?? 0;
   const currentWarmup = WARMUP_PROMPTS[warmupIndex];
   const certificateScore = formationProgress?.current_score ?? MAX_POINTS;
+  const tierInfo = computeListenerTier({
+    sessionsCompleted: sessions.length,
+    positivePercent: relevantRatings.length > 0 ? positivePercent : 100,
+    isModerator,
+    specializations,
+  });
+  const fatigueBreakRequired = needsFatigueBreak(fatigueState);
+
+  const handleToggleSpec = (spec: string) => {
+    if (!userId) return;
+    const next = specializations.includes(spec)
+      ? specializations.filter((s) => s !== spec)
+      : [...specializations, spec];
+    setSpecializations(next);
+    saveListenerSpecializations(userId, next);
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -312,11 +376,17 @@ const ListenerDashboard = () => {
                     <Award className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div>
-                    <h2 className="font-display italic text-[24px] leading-tight text-foreground">
-                      Your Active Listening Certificate
-                    </h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-display italic text-[24px] leading-tight text-foreground">
+                        Your Active Listening Certificate
+                      </h2>
+                      <span className="rounded-full border border-primary/35 bg-primary/10 px-2.5 py-0.5 font-body text-[10px] uppercase tracking-[0.14em] text-primary">
+                        {tierInfo.title}
+                      </span>
+                    </div>
                     <p className="font-body text-[12px] text-muted-foreground mt-1 tabular-nums">
                       Issued to <span className="text-foreground">{listenerName}</span> · {certificateScore}/{MAX_POINTS} pts
+                      {" · "}{tierInfo.serviceHours} hrs verified service
                       {certifiedAt ? ` · ${formatDate(certifiedAt)}` : ""}
                     </p>
                   </div>
@@ -338,6 +408,39 @@ const ListenerDashboard = () => {
                 </EchoButton>
               </div>
 
+              {/* Tiered Peer Listener Specialization Track */}
+              <div className="mt-4 pt-4 border-t border-border/70 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-body text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                    Specialization Tracks (Tier 2 Recognition)
+                  </p>
+                  <p className="font-body text-[11px] text-muted-foreground mt-0.5">
+                    {tierInfo.nextTierHint}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {LISTENER_SPECIALIZATIONS.map((spec) => {
+                    const active = specializations.includes(spec);
+                    return (
+                      <button
+                        key={spec}
+                        type="button"
+                        onClick={() => handleToggleSpec(spec)}
+                        aria-pressed={active}
+                        className={cn(
+                          "rounded-full border px-3 py-1 font-body text-[11px] echo-fade",
+                          active
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-background/80 text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {spec}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {showCertificate && userId && (
                 <div className="mt-5 pt-5 border-t border-border/80 echo-scale-in">
                   <CertificateGenerator
@@ -346,6 +449,10 @@ const ListenerDashboard = () => {
                     score={certificateScore}
                     maxPoints={MAX_POINTS}
                     certifiedAt={certifiedAt}
+                    tierTitle={tierInfo.title}
+                    specializations={tierInfo.specializations}
+                    serviceHours={tierInfo.serviceHours}
+                    tierInfo={tierInfo}
                   />
                 </div>
               )}
@@ -416,9 +523,139 @@ const ListenerDashboard = () => {
                   <EchoButton variant="solid" size="md" disabled={!certified} onClick={() => navigate("/listen")} className="rounded-full px-5">
                     {t("dashboard.openQueue")}
                   </EchoButton>
+                  <EchoButton variant="outline" size="md" disabled={!certified} onClick={() => navigate("/dashboard/letters")} className="rounded-full inline-flex items-center gap-1.5">
+                    <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Bottle Letters (24h Async)</span>
+                  </EchoButton>
                   <EchoButton variant="ghost" size="md" onClick={() => navigate("/dashboard/breathe")} className="rounded-full">
                     Take a minute first
                   </EchoButton>
+                </div>
+              </section>
+
+              {/* Compassion Fatigue Guard & Listener Care Pods */}
+              <section
+                style={staggerStyle(4)}
+                className={cn(
+                  "echo-paper rounded-2xl border p-5 echo-rise flex flex-col gap-4",
+                  fatigueBreakRequired ? "border-primary bg-primary/[0.05]" : "border-border/70"
+                )}
+              >
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      {fatigueBreakRequired ? (
+                        <ShieldAlert className="h-4 w-4 text-primary" aria-hidden="true" />
+                      ) : (
+                        <Wind className="h-4 w-4 text-primary" aria-hidden="true" />
+                      )}
+                      <h2 className="font-display italic text-[22px] leading-tight text-foreground">
+                        Compassion Fatigue Guard &amp; Care Pods
+                      </h2>
+                    </div>
+                    <p className="font-body text-[12px] text-muted-foreground mt-1">
+                      {fatigueBreakRequired
+                        ? `Notice: ${fatigueState.consecutiveHeavyChats} consecutive heavy chats logged. Pause for a mandatory 2-minute decompression session before your next room.`
+                        : "Protect against secondary traumatic stress with scheduled decompression & peer debrief circles."}
+                    </p>
+                  </div>
+                  <span className="rounded-full border border-border bg-background/80 px-2.5 py-0.5 font-body text-[10px] text-muted-foreground tabular-nums">
+                    {fatigueState.consecutiveHeavyChats} / 3 heavy streak
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {decompressionSecs !== null && decompressionSecs > 0 ? (
+                    <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-body text-[12px] text-primary tabular-nums">
+                      <span>Decompressing… {Math.floor(decompressionSecs / 60)}:{String(decompressionSecs % 60).padStart(2, "0")}</span>
+                    </div>
+                  ) : (
+                    <EchoButton
+                      variant={fatigueBreakRequired ? "solid" : "outline"}
+                      size="sm"
+                      onClick={() => setDecompressionSecs(MANDATORY_DECOMPRESSION_SECONDS)}
+                      className="rounded-full"
+                    >
+                      {fatigueBreakRequired ? "Start Mandatory 2-Min Grounding" : "Run 2-Min Decompression"}
+                    </EchoButton>
+                  )}
+                  {decompressionSecs === 0 && (
+                    <span className="font-body text-[11px] text-primary inline-flex items-center gap-1">
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      Decompression complete — streak reset safely.
+                    </span>
+                  )}
+                  <EchoButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      if (userId) setFatigueState(recordHeavyChat(userId));
+                    }}
+                    className="rounded-full text-muted-foreground"
+                  >
+                    + Log heavy chat
+                  </EchoButton>
+                  {fatigueState.consecutiveHeavyChats > 0 && (
+                    <EchoButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        if (userId) {
+                          setDecompressionSecs(null);
+                          setFatigueState(completeDecompression(userId));
+                        }
+                      }}
+                      className="rounded-full text-muted-foreground"
+                    >
+                      Mark rested
+                    </EchoButton>
+                  )}
+                </div>
+
+                <div className="pt-3 border-t border-border/60">
+                  <p className="font-body text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-2.5 inline-flex items-center gap-1.5">
+                    <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    <span>Monthly Listener Care Pods (Supervision Circles)</span>
+                  </p>
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    {LISTENER_CARE_PODS.map((pod) => {
+                      const joined = fatigueState.carePodRsvps.includes(pod.id);
+                      return (
+                        <div
+                          key={pod.id}
+                          className={cn(
+                            "rounded-xl border p-3 flex flex-col justify-between gap-2 bg-background/60",
+                            joined ? "border-primary/45 bg-primary/[0.04]" : "border-border/70"
+                          )}
+                        >
+                          <div>
+                            <p className="font-body text-[12px] font-medium text-foreground leading-snug">
+                              {pod.title}
+                            </p>
+                            <p className="font-body text-[10px] text-primary mt-1">{pod.schedule}</p>
+                            <p className="font-body text-[10px] text-muted-foreground mt-1 leading-relaxed">
+                              {pod.focus}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (userId) setFatigueState(toggleCarePodRsvp(userId, pod.id));
+                            }}
+                            className={cn(
+                              "self-start rounded-full border px-3 py-1 font-body text-[10px] echo-fade inline-flex items-center gap-1",
+                              joined
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-border bg-card text-foreground hover:border-primary/50"
+                            )}
+                          >
+                            {joined && <Check className="h-3 w-3" aria-hidden="true" />}
+                            <span>{joined ? "Pod Spot Reserved" : "Join Care Pod"}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </section>
 

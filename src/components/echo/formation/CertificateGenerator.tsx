@@ -1,6 +1,11 @@
 import { useEffect, useId, useState } from "react";
-import { Download, FileCode2, Award, Check } from "lucide-react";
+import { Award, Check, Download, FileCode2, FileBadge2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  buildOpenBadgeCredential,
+  computeListenerTier,
+  type ListenerTierInfo,
+} from "@/lib/listener-tiers";
 
 export interface CertificateGeneratorProps {
   userId: string;
@@ -9,6 +14,10 @@ export interface CertificateGeneratorProps {
   maxPoints: number;
   certifiedAt?: string | null;
   compact?: boolean;
+  tierTitle?: string;
+  specializations?: string[];
+  serviceHours?: number;
+  tierInfo?: ListenerTierInfo;
 }
 
 const CITATION_LINES = [
@@ -73,11 +82,13 @@ export function buildCertificateSvg(params: {
   maxPoints: number;
   certifiedDate: string;
   certificateCode: string;
+  tierLabel?: string;
 }): string {
   const safeName = escapeXml(params.recipientName.trim() || "Certified Listener");
   const safeDate = escapeXml(params.certifiedDate);
   const safeCode = escapeXml(params.certificateCode);
   const scoreText = escapeXml(`${params.score} / ${params.maxPoints} pts`);
+  const safeTierLine = params.tierLabel ? escapeXml(params.tierLabel) : "";
 
   const nameLen = params.recipientName.trim().length;
   const nameFontSize = nameLen > 38 ? 42 : nameLen > 28 ? 52 : 64;
@@ -154,7 +165,11 @@ export function buildCertificateSvg(params: {
     <tspan x="800" dy="0">${escapeXml(CITATION_LINES[0])}</tspan>
     <tspan x="800" dy="32">${escapeXml(CITATION_LINES[1])}</tspan>
     <tspan x="800" dy="32">${escapeXml(CITATION_LINES[2])}</tspan>
-  </text>
+  </text>${
+    safeTierLine
+      ? `\n  <text x="800" y="698" class="cac-mono" font-size="13.5" letter-spacing="2" fill="#2B4434" text-anchor="middle">${safeTierLine}</text>`
+      : ""
+  }
 
   <!-- Circular Embossed Seal -->
   <g>
@@ -251,6 +266,7 @@ async function renderCertificatePng(params: {
   maxPoints: number;
   certifiedDate: string;
   certificateCode: string;
+  tierLabel?: string;
 }): Promise<Blob> {
   if (typeof document !== "undefined" && document.fonts?.ready) {
     try {
@@ -408,6 +424,11 @@ async function renderCertificatePng(params: {
   ctx.fillText(CITATION_LINES[0], width / 2, 896);
   ctx.fillText(CITATION_LINES[1], width / 2, 944);
   ctx.fillText(CITATION_LINES[2], width / 2, 992);
+  if (params.tierLabel) {
+    ctx.font = `500 20px ${monoFamily}`;
+    ctx.fillStyle = "#2B4434";
+    ctx.fillText(params.tierLabel, width / 2, 1052);
+  }
   ctx.restore();
 
   // 7. Circular Embossed Seal
@@ -556,7 +577,11 @@ function triggerFileDownload(blob: Blob, filename: string) {
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => {
+    if (typeof URL.revokeObjectURL === "function") {
+      URL.revokeObjectURL(url);
+    }
+  }, 1000);
 }
 
 const CertificateGenerator = ({
@@ -566,6 +591,10 @@ const CertificateGenerator = ({
   maxPoints,
   certifiedAt,
   compact = false,
+  tierTitle,
+  specializations = [],
+  serviceHours,
+  tierInfo: providedTierInfo,
 }: CertificateGeneratorProps) => {
   const sealPathId = useId();
   const [recipientName, setRecipientName] = useState(defaultName);
@@ -581,6 +610,17 @@ const CertificateGenerator = ({
   const certificateCode = generateCertificateCode(userId);
   const certifiedDate = formatCertificateDate(certifiedAt);
   const displayName = recipientName.trim() || "Certified Listener";
+  const resolvedTierInfo =
+    providedTierInfo ??
+    computeListenerTier({
+      sessionsCompleted: 0,
+      specializations,
+    });
+  const effectiveTierTitle = tierTitle || resolvedTierInfo.title;
+  const effectiveServiceHours = serviceHours ?? resolvedTierInfo.serviceHours;
+  const tierLineForExport = `${effectiveTierTitle} · ${effectiveServiceHours} hrs verified service${
+    specializations.length > 0 ? ` · ${specializations.join(", ")}` : ""
+  }`;
 
   const handleDownloadPng = async () => {
     if (downloadingPng) return;
@@ -592,6 +632,7 @@ const CertificateGenerator = ({
         maxPoints,
         certifiedDate,
         certificateCode,
+        tierLabel: tierLineForExport,
       });
       triggerFileDownload(blob, "cor-ad-cor-active-listening-certificate.png");
       toast.success("Certificate PNG downloaded.");
@@ -611,6 +652,7 @@ const CertificateGenerator = ({
         maxPoints,
         certifiedDate,
         certificateCode,
+        tierLabel: tierLineForExport,
       });
       const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
       triggerFileDownload(blob, "cor-ad-cor-active-listening-certificate.svg");
@@ -618,6 +660,33 @@ const CertificateGenerator = ({
     } catch (err) {
       console.error("Certificate SVG export failed:", err);
       toast.error("Could not generate SVG certificate.");
+    }
+  };
+
+  const handleDownloadOpenBadge = () => {
+    try {
+      const credential = buildOpenBadgeCredential({
+        userId,
+        recipientName: displayName,
+        score,
+        maxPoints,
+        certifiedAt,
+        certificateCode,
+        tierInfo: {
+          ...resolvedTierInfo,
+          title: effectiveTierTitle,
+          serviceHours: effectiveServiceHours,
+          specializations,
+        },
+      });
+      const blob = new Blob([JSON.stringify(credential, null, 2)], {
+        type: "application/json;charset=utf-8",
+      });
+      triggerFileDownload(blob, "cor-ad-cor-open-badge.json");
+      toast.success("Verifiable Open Badge JSON exported.");
+    } catch (err) {
+      console.error("Open Badge export failed:", err);
+      toast.error("Could not export Open Badge credential.");
     }
   };
 
@@ -666,6 +735,14 @@ const CertificateGenerator = ({
           >
             <FileCode2 size={14} strokeWidth={1.6} />
             Download SVG
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadOpenBadge}
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-primary/35 bg-primary/10 text-primary px-4 py-2 font-body text-[12px] tracking-[0.04em] hover:bg-primary hover:text-primary-foreground echo-fade"
+          >
+            <FileBadge2 size={14} strokeWidth={1.6} />
+            Export Open Badge (.json)
           </button>
         </div>
       </div>
@@ -741,6 +818,22 @@ const CertificateGenerator = ({
           <p className="mx-auto mt-5 max-w-[62ch] text-center font-body text-[11px] sm:text-[12px] leading-6 text-[#2E3F34]">
             has successfully completed the nine-stage Cor ad Cor Active Listening Formation — covering Active Listening, Affective Reflection, Labeling Emotions, Open Questions, Empathy, Lived Experience, Identifying Strengths, Chat Protocol, and the Live Empathy Simulation.
           </p>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <span className="rounded-full border border-[#2B4434]/35 bg-[#2B4434]/10 px-3 py-0.5 font-body text-[10px] uppercase tracking-[0.16em] text-[#2B4434]">
+              {effectiveTierTitle}
+            </span>
+            <span className="rounded-full border border-[#2B4434]/25 px-3 py-0.5 font-body text-[10px] text-[#4E6154] tabular-nums">
+              {effectiveServiceHours} hrs verified service credit
+            </span>
+            {specializations.map((spec) => (
+              <span
+                key={spec}
+                className="rounded-full border border-[#2B4434]/25 bg-white/60 px-2.5 py-0.5 font-body text-[10px] text-[#2B4434]"
+              >
+                Track: {spec}
+              </span>
+            ))}
+          </div>
 
           {/* Circular Embossed Seal */}
           <div className="mt-6 flex justify-center">

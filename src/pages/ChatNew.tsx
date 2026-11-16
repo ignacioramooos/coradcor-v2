@@ -212,6 +212,14 @@ const ChatNew = () => {
                 <EchoButton
                   variant="outline"
                   size="sm"
+                  onClick={() => navigate("/dashboard/letters")}
+                  className="rounded-full px-4"
+                >
+                  Send Async Bottle Letter →
+                </EchoButton>
+                <EchoButton
+                  variant="outline"
+                  size="sm"
                   onClick={() => navigate("/dashboard/seeker")}
                   className="rounded-full px-4"
                 >
@@ -281,6 +289,13 @@ const ChatNew = () => {
               >
                 {submitting ? "Sending…" : "Send request"}
               </EchoButton>
+              <button
+                type="button"
+                onClick={() => navigate("/dashboard/letters")}
+                className="mt-3 w-full font-body text-[11px] text-muted-foreground hover:text-primary echo-fade bg-transparent border-none cursor-pointer"
+              >
+                Too intense for live chat? Leave a 300-word Letter in a Bottle →
+              </button>
             </form>
           )}
         </div>

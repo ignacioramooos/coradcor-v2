@@ -10,6 +10,9 @@ import {
   Wind,
   Quote,
   Compass,
+  Activity,
+  Volume2,
+  Sun,
 } from "lucide-react";
 
 export const WIDGET_TYPES = [
@@ -24,6 +27,9 @@ export const WIDGET_TYPES = [
   { type: "breathe", label: "Breathe", desc: "A quiet breathing cycle.", Icon: Wind },
   { type: "quote", label: "Quote", desc: "A thought to sit with. Refresh anytime.", Icon: Quote },
   { type: "grounding", label: "5-4-3-2-1 Grounding", desc: "Anchor to the present using five senses.", Icon: Compass },
+  { type: "somatic_map", label: "Somatic Body Map", desc: "Tap where emotions live in your body.", Icon: Activity },
+  { type: "ambient_sound", label: "Ambient Soundscape", desc: "Generative coast wind, rain, drone or library.", Icon: Volume2 },
+  { type: "daily_ritual", label: "Daily Micro-Ritual", desc: "1-min morning intention or evening release.", Icon: Sun },
 ] as const;
 
 export type WidgetType = (typeof WIDGET_TYPES)[number]["type"];

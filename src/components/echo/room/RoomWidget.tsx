@@ -11,6 +11,9 @@ const OneThingHelpedWidget = lazy(() => import("./widgets/OneThingHelpedWidget")
 const BreatheWidget = lazy(() => import("./widgets/BreatheWidget"));
 const QuoteWidget = lazy(() => import("./widgets/QuoteWidget"));
 const GroundingWidget = lazy(() => import("./widgets/GroundingWidget"));
+const SomaticBodyMapWidget = lazy(() => import("./widgets/SomaticBodyMapWidget"));
+const AmbientSoundWidget = lazy(() => import("./widgets/AmbientSoundWidget"));
+const MicroRitualWidget = lazy(() => import("./widgets/MicroRitualWidget"));
 
 interface RoomWidgetProps {
   id: string;
@@ -34,12 +37,16 @@ const widgetMap: Record<
   breathe: BreatheWidget,
   quote: QuoteWidget,
   grounding: GroundingWidget,
+  somatic_map: SomaticBodyMapWidget,
+  ambient_sound: AmbientSoundWidget,
+  daily_ritual: MicroRitualWidget,
 };
 
 const SELF_REMOVABLE = new Set(["sticky_note", "quote"]);
 
 const RoomWidget = ({ id, type, config, onRemove }: RoomWidgetProps) => {
-  const resolvedType = config?.widget_kind === "grounding" ? "grounding" : type;
+  const widgetKind = typeof config?.widget_kind === "string" ? config.widget_kind : null;
+  const resolvedType = widgetKind && widgetMap[widgetKind] ? widgetKind : type;
   const Component = widgetMap[resolvedType];
   const [confirmRemove, setConfirmRemove] = useState(false);
 

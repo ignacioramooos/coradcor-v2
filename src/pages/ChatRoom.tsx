@@ -2,9 +2,10 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeMessages, useRealtimeSession, type Message } from "@/hooks/use-realtime-chat";
-import { detectCrisisKeywords } from "@/lib/crisis-detector";
+import { analyzeCrisisRisk } from "@/lib/crisis-detector";
 import { moderateContent, applyStrike } from "@/lib/moderate";
 import { CrisisBanner } from "@/components/echo/chat/CrisisBanner";
+import { ClosureFlowBanner } from "@/components/echo/chat/ClosureFlowBanner";
 import { SessionEndScreen } from "@/components/echo/chat/SessionEndScreen";
 import { ChatHeader } from "@/components/echo/chat/ChatHeader";
 import { ChatMessages } from "@/components/echo/chat/ChatMessages";
@@ -35,10 +36,28 @@ const ChatRoom = () => {
   const [showCrisisInfo, setShowCrisisInfo] = useState(false);
   const [showSharedCard, setShowSharedCard] = useState(true);
   const [locallyFlaggedIds, setLocallyFlaggedIds] = useState<Set<string>>(() => new Set());
+  const [inClosureWindow, setInClosureWindow] = useState(false);
+  const [manualClosureOpen, setManualClosureOpen] = useState(false);
+  const [closureDismissed, setClosureDismissed] = useState(false);
+  const [isOffline, setIsOffline] = useState(
+    () => typeof navigator !== "undefined" && navigator.onLine === false
+  );
+  const [crisisEngineLabel, setCrisisEngineLabel] = useState("Edge Safety Interceptor · Offline-Ready");
 
   const isSeeker = session?.seeker_id === userId;
   const isListener = session?.listener_id === userId;
   const { bgUrl, bgIntensity } = useAppearance();
+
+  useEffect(() => {
+    const onOffline = () => setIsOffline(true);
+    const onOnline = () => setIsOffline(false);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  }, []);
 
   useEffect(() => {
     const getUser = async () => {
@@ -86,21 +105,34 @@ const ChatRoom = () => {
     if (sessionId) sessionStorage.removeItem(`echo-opening-${sessionId}`);
   }, [sessionId]);
 
-  // Crisis detection
-  useEffect(() => {
-    if (detectCrisisKeywords(input)) {
-      setShowCrisisBanner(true);
-    }
-  }, [input]);
+  // Offline/Edge WebAssembly + Regex crisis detection (instant synchronous evaluation + session latch)
+  const inputCrisisRisk = useMemo(() => analyzeCrisisRisk(input), [input]);
 
   useEffect(() => {
-    if (messages.length > 0) {
-      const lastMsg = messages[messages.length - 1];
-      if (detectCrisisKeywords(lastMsg.content)) {
+    if (inputCrisisRisk.flagged) {
+      setShowCrisisBanner(true);
+      setCrisisEngineLabel(
+        inputCrisisRisk.offline || isOffline
+          ? `Offline Edge Safety (${inputCrisisRisk.engine})`
+          : `Edge Safety Interceptor (${inputCrisisRisk.engine})`
+      );
+    }
+  }, [inputCrisisRisk, isOffline]);
+
+  useEffect(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const risk = analyzeCrisisRisk(messages[i].content);
+      if (risk.flagged) {
         setShowCrisisBanner(true);
+        setCrisisEngineLabel(
+          risk.offline || isOffline
+            ? `Offline Edge Safety (${risk.engine})`
+            : `Edge Safety Interceptor (${risk.engine})`
+        );
+        break;
       }
     }
-  }, [messages]);
+  }, [messages, isOffline]);
 
   const handleSend = useCallback(async () => {
     if (!input.trim() || sending || !sessionId || !userId || kicked) return;
@@ -138,7 +170,7 @@ const ChatRoom = () => {
       }
     }
 
-    const isMessageFlagged = Boolean(modResult.flagged || detectCrisisKeywords(content));
+    const isMessageFlagged = Boolean(modResult.flagged || analyzeCrisisRisk(content).flagged);
 
     try {
       const { data, error } = await supabase
@@ -262,6 +294,14 @@ const ChatRoom = () => {
     [messages, locallyFlaggedIds]
   );
 
+  const wasIntenseChat = useMemo(
+    () =>
+      showCrisisBanner ||
+      Boolean(session?.flagged) ||
+      messages.some((m) => m.flagged || analyzeCrisisRisk(m.content).flagged),
+    [showCrisisBanner, session?.flagged, messages]
+  );
+
   const isWaiting = session?.status === "waiting";
   const isEnded = session?.status === "ended";
 
@@ -315,7 +355,14 @@ const ChatRoom = () => {
   }
 
   if (isEnded) {
-    return <SessionEndScreen isSeeker={isSeeker} sessionId={sessionId!} userId={userId} />;
+    return (
+      <SessionEndScreen
+        isSeeker={isSeeker}
+        sessionId={sessionId!}
+        userId={userId}
+        wasIntenseChat={wasIntenseChat}
+      />
+    );
   }
 
   return (
@@ -353,7 +400,50 @@ const ChatRoom = () => {
           extendVotes={session.extend_votes ?? []}
           userId={userId}
           onTimeUp={handleTimeUp}
+          onClosurePhaseChange={setInClosureWindow}
+          closureActive={manualClosureOpen || (inClosureWindow && !closureDismissed)}
+          onToggleClosure={() => {
+            const currentlyOpen = manualClosureOpen || (inClosureWindow && !closureDismissed);
+            if (currentlyOpen) {
+              setManualClosureOpen(false);
+              if (inClosureWindow) setClosureDismissed(true);
+            } else {
+              setClosureDismissed(false);
+              setManualClosureOpen(true);
+            }
+          }}
           isFocusMode={isFocusMode}
+        />
+      )}
+
+      {/* Minute 8-10 Soft De-escalation & Grounding Closure Flow */}
+      {!isWaiting && (manualClosureOpen || (inClosureWindow && !closureDismissed)) && sessionId && (
+        <ClosureFlowBanner
+          sessionId={sessionId}
+          isFocusMode={isFocusMode}
+          onDismiss={() => {
+            setManualClosureOpen(false);
+            setClosureDismissed(true);
+          }}
+          onShareCommitment={async (text) => {
+            if (!userId) return;
+            const { data, error } = await supabase
+              .from("messages")
+              .insert({
+                session_id: sessionId,
+                sender_id: userId,
+                content: `[Grounding Closure] After this chat, I will: ${text}`,
+                flagged: false,
+              })
+              .select("id, session_id, sender_id, content, sent_at, flagged")
+              .single();
+            if (error) {
+              toast.error("Could not share grounding closure step. Saved locally.");
+              throw error;
+            }
+            if (data) appendMessage(data as Message);
+            toast.success("Grounding closure step shared.");
+          }}
         />
       )}
 
@@ -394,7 +484,17 @@ const ChatRoom = () => {
       </div>
 
       {/* Crisis banner */}
-      {showCrisisBanner && <CrisisBanner />}
+      {(showCrisisBanner || inputCrisisRisk.flagged) && (
+        <CrisisBanner
+          engineLabel={
+            inputCrisisRisk.flagged
+              ? inputCrisisRisk.offline || isOffline
+                ? `Offline Edge Safety (${inputCrisisRisk.engine})`
+                : `Edge Safety Interceptor (${inputCrisisRisk.engine})`
+              : crisisEngineLabel
+          }
+        />
+      )}
 
       {/* Input area */}
       {!isWaiting ? (

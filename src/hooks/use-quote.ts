@@ -18,6 +18,7 @@ export const FALLBACK_QUOTES: Quote[] = [
   { text: "In the middle of difficulty lies opportunity.", author: "Albert Einstein" },
   { text: "The present moment always will have been.", author: "Unknown" },
   { text: "You don't have to be positive all the time. It's perfectly okay to feel what you feel.", author: "Lori Deschene" },
+  { text: "When someone really hears you without passing judgment, it feels damn good.", author: "Carl Rogers" },
 ];
 
 const DAILY_QUOTE_KEY = "echo_daily_quote";
@@ -28,31 +29,24 @@ function localDateString(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-async function fetchFromAPI(): Promise<Quote> {
-  const res = await fetch("https://zenquotes.io/api/random", {
-    headers: { Accept: "application/json" },
-  });
-  if (!res.ok) throw new Error("API error");
-  const data = await res.json();
-  if (!Array.isArray(data) || !data[0]?.q) throw new Error("Invalid response");
-  return { text: data[0].q, author: data[0].a };
+function randomFallback(excludeText?: string): Quote {
+  const pool =
+    excludeText && FALLBACK_QUOTES.length > 1
+      ? FALLBACK_QUOTES.filter((q) => q.text !== excludeText)
+      : FALLBACK_QUOTES;
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
-function randomFallback(): Quote {
-  return FALLBACK_QUOTES[Math.floor(Math.random() * FALLBACK_QUOTES.length)];
-}
-
-export async function fetchRandomQuote(): Promise<Quote> {
-  try {
-    return await fetchFromAPI();
-  } catch {
-    return randomFallback();
-  }
+/**
+ * Returns a curated quote offline-first without external third-party CORS requests.
+ */
+export async function fetchRandomQuote(excludeText?: string): Promise<Quote> {
+  return randomFallback(excludeText);
 }
 
 /** Returns a stable quote for the day, cached in localStorage. */
 export function useDailyQuote() {
-  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quote, setQuote] = useState<Quote>(() => randomFallback());
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -71,41 +65,29 @@ export function useDailyQuote() {
       // ignore parse errors
     }
 
-    fetchRandomQuote()
-      .then((q) => {
-        const date = localDateString();
-        try {
-          localStorage.setItem(DAILY_QUOTE_KEY, JSON.stringify({ date, quote: q }));
-        } catch {
-          // ignore storage errors (private browsing, full storage, etc.)
-        }
-        setQuote(q);
-        setLoading(false);
-      })
-      .catch(() => {
-        setQuote(randomFallback());
-        setLoading(false);
-      });
+    const q = randomFallback();
+    try {
+      localStorage.setItem(DAILY_QUOTE_KEY, JSON.stringify({ date: today, quote: q }));
+    } catch {
+      // ignore storage errors (private browsing, full storage, etc.)
+    }
+    setQuote(q);
+    setLoading(false);
   }, []);
 
   return { quote, loading };
 }
 
-/** Returns a random quote with a `refresh` callback to load a new one. */
+/** Returns a curated random quote with a `refresh` callback to rotate without external CORS calls. */
 export function useRandomQuote() {
-  const [quote, setQuote] = useState<Quote | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [quote, setQuote] = useState<Quote | null>(() => randomFallback());
+  const [loading, setLoading] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const q = await fetchRandomQuote();
-    setQuote(q);
+    setQuote((prev) => randomFallback(prev?.text));
     setLoading(false);
   }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
 
   return { quote, loading, refresh };
 }

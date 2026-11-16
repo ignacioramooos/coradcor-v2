@@ -103,17 +103,25 @@ export const ChatInput = ({ input, setInput, sending, onSend, isFocusMode }: Cha
               : "echo-paper border-border/80 focus-within:border-primary/60 shadow-sm"
           }`}
         >
+          <label htmlFor="chat-message-input" className="sr-only">
+            Message input
+          </label>
           <textarea
+            id="chat-message-input"
             ref={textareaRef}
             value={input}
             onChange={handleTextareaInput}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing &&
+                e.nativeEvent.keyCode !== 229
+              ) {
                 e.preventDefault();
                 if (canSend) onSend();
               }
             }}
-            aria-label="Message input"
             placeholder="Type a message…"
             rows={1}
             disabled={sending}

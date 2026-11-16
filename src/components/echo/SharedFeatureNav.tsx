@@ -1,8 +1,9 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { BookText, Library, Activity, Wind, Sparkles, Heart } from "lucide-react";
+import { BookText, Library, Activity, Wind, Sparkles, Heart, Mail } from "lucide-react";
 
 const FEATURE_LINKS = [
+  { to: "/dashboard/letters", label: "Letters in a Bottle", icon: Mail },
   { to: "/dashboard/journal", label: "Journal", icon: BookText },
   { to: "/dashboard/shelf", label: "Memory shelf", icon: Library },
   { to: "/dashboard/patterns", label: "Patterns", icon: Activity },

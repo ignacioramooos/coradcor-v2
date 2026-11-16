@@ -356,7 +356,11 @@ const AuraChat = () => {
             </span>
           </div>
           <div className="mx-auto w-full max-w-echo flex items-end px-4 pb-3 pt-1">
+            <label htmlFor="aura-message-input" className="sr-only">
+              Message to Aura
+            </label>
             <textarea
+              id="aura-message-input"
               ref={textareaRef}
               value={input}
               onChange={(e) => {
@@ -366,7 +370,12 @@ const AuraChat = () => {
                 el.style.height = Math.min(el.scrollHeight, 8 * 24) + "px";
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  e.nativeEvent.keyCode !== 229
+                ) {
                   e.preventDefault();
                   handleSend();
                 }

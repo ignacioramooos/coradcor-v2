@@ -118,6 +118,57 @@ export type Database = {
           },
         ]
       }
+      bottle_letters: {
+        Row: {
+          claimed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          language: string
+          letter_text: string
+          listener_id: string | null
+          responded_at: string | null
+          response_text: string | null
+          seeker_id: string
+          status: string
+          topic: string
+          updated_at: string
+          word_count: number
+        }
+        Insert: {
+          claimed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          language?: string
+          letter_text: string
+          listener_id?: string | null
+          responded_at?: string | null
+          response_text?: string | null
+          seeker_id: string
+          status?: string
+          topic?: string
+          updated_at?: string
+          word_count?: number
+        }
+        Update: {
+          claimed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          language?: string
+          letter_text?: string
+          listener_id?: string | null
+          responded_at?: string | null
+          response_text?: string | null
+          seeker_id?: string
+          status?: string
+          topic?: string
+          updated_at?: string
+          word_count?: number
+        }
+        Relationships: []
+      }
       breathing_sessions: {
         Row: {
           completed: boolean | null
@@ -1135,6 +1186,7 @@ export type Database = {
         | "unspeakable"
         | "one_sentence"
         | "prompted"
+        | "dual_perspective"
       journal_visibility:
         | "private"
         | "shared"
@@ -1296,6 +1348,7 @@ export const Constants = {
         "unspeakable",
         "one_sentence",
         "prompted",
+        "dual_perspective",
       ],
       journal_visibility: [
         "private",

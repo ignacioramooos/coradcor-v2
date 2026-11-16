@@ -16,6 +16,7 @@ interface JournalSidebarProps {
 const modeLabels: Record<string, string> = {
   free: "Free",
   guided: "Guided",
+  dual_perspective: "Dual Perspective",
   bullet: "Bullet",
   unspeakable: "Unspeakable",
   one_sentence: "One Sentence",
@@ -59,7 +60,11 @@ const JournalSidebar = ({ entries, activeId, onSelect, collapsed, onToggle }: Jo
           month: "short",
           day: "numeric",
         });
-        const preview = (entry.content || "").slice(0, 40).trim();
+        const preview = (entry.content || "")
+          .replace(/^#{1,6}\s*/gm, "")
+          .replace(/\s+/g, " ")
+          .slice(0, 40)
+          .trim();
         return (
           <button
             key={entry.id}

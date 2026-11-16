@@ -642,6 +642,9 @@ const SeekerDashboard = () => {
                 >
                   {creating ? "Finding a Listener…" : pendingRequest ? "Request already pending" : "Find a Listener"}
                 </EchoButton>
+                <EchoButton variant="outline" size="md" onClick={() => navigate("/dashboard/letters")} className="rounded-full">
+                  Send a Bottle Letter (Async)
+                </EchoButton>
                 <EchoButton variant="ghost" size="md" onClick={() => navigate("/aura")} className="rounded-full">
                   {t("dashboard.talkToAura")}
                 </EchoButton>

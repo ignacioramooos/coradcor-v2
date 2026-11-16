@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EchoLogo } from "@/components/echo/EchoLogo";
 import { EchoButton } from "@/components/echo/EchoButton";
@@ -81,6 +80,7 @@ const Moderation = () => {
   const [evalNotes, setEvalNotes] = useState("");
   const [submittingEval, setSubmittingEval] = useState(false);
   const [evalSubmitted, setEvalSubmitted] = useState(false);
+  const [evalError, setEvalError] = useState("");
 
   // Listener overview
   const [listeners, setListeners] = useState<ListenerOverview[]>([]);
@@ -154,13 +154,16 @@ const Moderation = () => {
   const openTranscript = async (sessionId: string) => {
     setViewingSessionId(sessionId);
     setTranscriptLoading(true);
-    const { data } = await supabase
-      .from("messages")
-      .select("id, sender_id, content, sent_at, flagged")
-      .eq("session_id", sessionId)
-      .order("sent_at", { ascending: true });
-    setTranscript((data || []) as Message[]);
-    setTranscriptLoading(false);
+    try {
+      const { data } = await supabase
+        .from("messages")
+        .select("id, sender_id, content, sent_at, flagged")
+        .eq("session_id", sessionId)
+        .order("sent_at", { ascending: true });
+      setTranscript((data || []) as Message[]);
+    } finally {
+      setTranscriptLoading(false);
+    }
   };
 
   /* ── Random Review ── */
@@ -168,51 +171,63 @@ const Moderation = () => {
   const pullRandom = async () => {
     setRandomLoading(true);
     setEvalSubmitted(false);
+    setEvalError("");
     setEvalFlags([]);
     setEvalNotes("");
 
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    try {
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    const { data: sessions } = await supabase
-      .from("sessions")
-      .select("id, created_at, topic_snippet, seeker_id, status")
-      .eq("status", "ended")
-      .gte("created_at", sevenDaysAgo)
-      .limit(200);
+      const { data: sessions } = await supabase
+        .from("sessions")
+        .select("id, created_at, topic_snippet, seeker_id, status")
+        .eq("status", "ended")
+        .gte("created_at", sevenDaysAgo)
+        .limit(200);
 
-    if (!sessions || sessions.length === 0) {
-      setRandomSession(null);
-      setRandomTranscript([]);
+      if (!sessions || sessions.length === 0) {
+        setRandomSession(null);
+        setRandomTranscript([]);
+        return;
+      }
+
+      const picked = sessions[Math.floor(Math.random() * sessions.length)] as FlaggedSession;
+      setRandomSession(picked);
+
+      const { data: msgs } = await supabase
+        .from("messages")
+        .select("id, sender_id, content, sent_at, flagged")
+        .eq("session_id", picked.id)
+        .order("sent_at", { ascending: true });
+
+      setRandomTranscript((msgs || []) as Message[]);
+    } finally {
       setRandomLoading(false);
-      return;
     }
-
-    const picked = sessions[Math.floor(Math.random() * sessions.length)] as FlaggedSession;
-    setRandomSession(picked);
-
-    const { data: msgs } = await supabase
-      .from("messages")
-      .select("id, sender_id, content, sent_at, flagged")
-      .eq("session_id", picked.id)
-      .order("sent_at", { ascending: true });
-
-    setRandomTranscript((msgs || []) as Message[]);
-    setRandomLoading(false);
   };
 
   const submitEvaluation = async () => {
     if (!randomSession || !userId || evalFlags.length === 0) return;
     setSubmittingEval(true);
+    setEvalError("");
 
-    await supabase.from("evaluations").insert({
-      session_id: randomSession.id,
-      moderator_id: userId,
-      flags_checked: evalFlags,
-      notes: evalNotes || null,
-    } as any);
+    try {
+      const { error } = await supabase.from("evaluations").insert({
+        session_id: randomSession.id,
+        moderator_id: userId,
+        flags_checked: evalFlags,
+        notes: evalNotes || null,
+      } as any);
 
-    setSubmittingEval(false);
-    setEvalSubmitted(true);
+      if (error) {
+        setEvalError(error.message || "Could not submit evaluation.");
+        return;
+      }
+
+      setEvalSubmitted(true);
+    } finally {
+      setSubmittingEval(false);
+    }
   };
 
   /* ── Listener Overview ── */
@@ -377,7 +392,6 @@ const Moderation = () => {
               to="/dashboard/listener"
               className="font-body text-[11px] inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground echo-fade"
             >
-              <ArrowLeft className="h-3 w-3" />
               <span>← dashboard</span>
             </Link>
           </div>
@@ -620,6 +634,12 @@ const Moderation = () => {
                       className="w-full rounded-[10px] border border-border/70 bg-background/70 px-3 py-2 font-body text-[13px] text-foreground placeholder:text-muted-foreground outline-none resize-none mt-4 focus:border-ring focus:ring-2 focus:ring-ring/20"
                       rows={3}
                     />
+
+                    {evalError && (
+                      <p role="alert" className="font-body text-[11px] text-destructive mt-3">
+                        ⚠ {evalError}
+                      </p>
+                    )}
 
                     <div className="mt-4">
                       <EchoButton

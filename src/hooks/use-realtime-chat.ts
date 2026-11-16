@@ -119,6 +119,7 @@ interface Session {
   timer_end_at: string | null;
   extensions_used: number;
   extend_votes: string[];
+  flagged?: boolean | null;
 }
 
 export function useRealtimeSession(sessionId: string | undefined) {

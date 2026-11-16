@@ -86,8 +86,13 @@ const ResetPassword = () => {
 
     setUpdated(true);
     setLoading(false);
-    setTimeout(() => navigate("/login", { replace: true }), 1500);
   };
+
+  useEffect(() => {
+    if (!updated) return;
+    const timer = setTimeout(() => navigate("/login", { replace: true }), 1500);
+    return () => clearTimeout(timer);
+  }, [updated, navigate]);
 
   // Recovery mode: set new password
   if (isRecovery) {
@@ -118,11 +123,15 @@ const ResetPassword = () => {
         ) : (
           <form onSubmit={handleUpdatePassword} className="mt-5 flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="font-body text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+              <label
+                htmlFor="recovery-new-password"
+                className="font-body text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+              >
                 {t("auth.newPassword") || "New Password"}
               </label>
               <div className="relative">
                 <input
+                  id="recovery-new-password"
                   type={showNewPassword ? "text" : "password"}
                   placeholder="••••••••"
                   autoComplete="new-password"
@@ -135,7 +144,7 @@ const ResetPassword = () => {
                   type="button"
                   onClick={() => setShowNewPassword(!showNewPassword)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground echo-fade"
-                  tabIndex={-1}
+                  aria-pressed={showNewPassword}
                   aria-label={showNewPassword ? "Hide password" : "Show password"}
                 >
                   {showNewPassword ? (
@@ -148,11 +157,15 @@ const ResetPassword = () => {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="font-body text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+              <label
+                htmlFor="recovery-confirm-password"
+                className="font-body text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+              >
                 Confirm Password
               </label>
               <div className="relative">
                 <input
+                  id="recovery-confirm-password"
                   type={showConfirmPassword ? "text" : "password"}
                   placeholder="••••••••"
                   autoComplete="new-password"
@@ -165,7 +178,7 @@ const ResetPassword = () => {
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground echo-fade"
-                  tabIndex={-1}
+                  aria-pressed={showConfirmPassword}
                   aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                 >
                   {showConfirmPassword ? (

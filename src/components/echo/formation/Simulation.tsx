@@ -1,11 +1,14 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { AlertTriangle, Bold, Check, Italic, Maximize2, Minimize2, Underline, X } from "lucide-react";
+import { AlertTriangle, Bold, Check, Italic, Maximize2, Minimize2, Sparkles, Underline, X } from "lucide-react";
 import {
   generateSimulation,
   evaluateFreeText,
   finalEvaluation,
+  evaluateReflectionVsAdvice,
+  SIMULATION_SCENARIOS,
   type SimTurn,
   type FinalEvalResult,
+  type SimulationScenarioId,
 } from "@/lib/simulation-client";
 import type { EvalResult } from "@/lib/ai-client";
 
@@ -44,6 +47,7 @@ const renderFormatted = (content: string) => {
 };
 
 const Simulation = ({ onComplete }: SimulationProps) => {
+  const [scenarioId, setScenarioId] = useState<SimulationScenarioId>("standard_mix");
   const [phase, setPhase] = useState<Phase>("loading");
   const [turns, setTurns] = useState<SimTurn[]>([]);
   const [currentTurn, setCurrentTurn] = useState(0);
@@ -52,32 +56,38 @@ const Simulation = ({ onComplete }: SimulationProps) => {
   const [freeTextInput, setFreeTextInput] = useState("");
   const [currentFeedback, setCurrentFeedback] = useState<{ correct: boolean; text: string } | null>(null);
   const isSubmitting = useRef(false);
+  const loadRequestIdRef = useRef(0);
   const [finalResult, setFinalResult] = useState<FinalEvalResult | null>(null);
   const [error, setError] = useState("");
   const [isFocusMode, setIsFocusMode] = useState(false);
   const messagesRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const loadSimulation = useCallback(async () => {
+  const loadSimulation = useCallback(async (selectedScenario: SimulationScenarioId = scenarioId) => {
+    const reqId = ++loadRequestIdRef.current;
+    isSubmitting.current = false;
     setPhase("loading");
     setError("");
+    setFinalResult(null);
     setCurrentTurn(0);
     setResponses([]);
     setCurrentFeedback(null);
     setFreeTextInput("");
     try {
-      const newTurns = await generateSimulation();
+      const newTurns = await generateSimulation(selectedScenario);
+      if (loadRequestIdRef.current !== reqId) return;
       setTurns(newTurns);
       setPhase("active");
     } catch (e) {
+      if (loadRequestIdRef.current !== reqId) return;
       setError(e instanceof Error ? e.message : "Failed to generate simulation");
       setPhase("active");
     }
-  }, []);
+  }, [scenarioId]);
 
   useEffect(() => {
-    loadSimulation();
-  }, [loadSimulation]);
+    loadSimulation(scenarioId);
+  }, [loadSimulation, scenarioId]);
 
   useEffect(() => {
     messagesRef.current?.scrollTo({ top: messagesRef.current.scrollHeight, behavior: "auto" });
@@ -135,19 +145,22 @@ const Simulation = ({ onComplete }: SimulationProps) => {
   const handleFreeTextSubmit = async () => {
     if (!freeTextInput.trim() || isSubmitting.current) return;
     isSubmitting.current = true;
+    const reqId = loadRequestIdRef.current;
+    const submittedText = freeTextInput.trim();
     const turn = turns[currentTurn];
     setPhase("evaluating-free-text");
 
     try {
       const evalResult = await evaluateFreeText(
         turn.evaluation_criteria || "Demonstrates active listening, empathy, and avoids giving advice.",
-        freeTextInput.trim()
+        submittedText
       );
+      if (loadRequestIdRef.current !== reqId) return;
 
       if (evalResult.passed) {
         const resp: TurnResponse = {
           turnIndex: currentTurn,
-          response: freeTextInput.trim(),
+          response: submittedText,
           correct: true,
           feedback: evalResult.feedback,
         };
@@ -164,10 +177,11 @@ const Simulation = ({ onComplete }: SimulationProps) => {
         }
       }
     } catch (e) {
+      if (loadRequestIdRef.current !== reqId) return;
       setError(e instanceof Error ? e.message : "Evaluation failed");
       const resp: TurnResponse = {
         turnIndex: currentTurn,
-        response: freeTextInput.trim(),
+        response: submittedText,
         correct: true,
         feedback: "Response accepted.",
       };
@@ -176,24 +190,29 @@ const Simulation = ({ onComplete }: SimulationProps) => {
       setCurrentFeedback({ correct: true, text: "Response accepted." });
       setPhase("showing-feedback");
     } finally {
-      isSubmitting.current = false;
+      if (loadRequestIdRef.current === reqId) {
+        isSubmitting.current = false;
+      }
     }
   };
 
   // ─── ADVANCE TO NEXT TURN ───
   const advanceTurn = async () => {
+    const reqId = loadRequestIdRef.current;
     setCurrentFeedback(null);
     if (currentTurn + 1 >= turns.length) {
       setPhase("final-evaluating");
       try {
         const convoText = responses
           .map((r) => {
-            const turn = turns[r.turnIndex];
-            return `Alex: ${turn.seeker_message}\nListener: ${r.response}`;
+            const turnItem = turns[r.turnIndex];
+            return `Alex: ${turnItem?.seeker_message ?? ""}\nListener: ${r.response}`;
           })
           .join("\n\n");
 
-        const result = await finalEvaluation(convoText);
+        const candidateTexts = responses.map((r) => r.response);
+        const result = await finalEvaluation(convoText, candidateTexts);
+        if (loadRequestIdRef.current !== reqId) return;
         setFinalResult(result);
 
         if (result.overall_passed) {
@@ -207,6 +226,7 @@ const Simulation = ({ onComplete }: SimulationProps) => {
           setPhase("failed");
         }
       } catch (e) {
+        if (loadRequestIdRef.current !== reqId) return;
         setError(e instanceof Error ? e.message : "Final evaluation failed");
         setPhase("failed");
       }
@@ -266,6 +286,48 @@ const Simulation = ({ onComplete }: SimulationProps) => {
             {isFocusMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
           </button>
         </div>
+      </div>
+
+      {/* Aura Dynamic Roleplay Track Bar + Live Reflection vs Advice Meter */}
+      <div className="border-b border-border/60 bg-background/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 font-body text-[10px] uppercase tracking-[0.18em] text-muted-foreground mr-1">
+            <Sparkles size={11} className="text-primary" aria-hidden="true" />
+            Aura Scenario:
+          </span>
+          {SIMULATION_SCENARIOS.map((sc) => {
+            const active = scenarioId === sc.id;
+            return (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => {
+                  if (sc.id !== scenarioId) {
+                    setRetriesUsed(0);
+                    setScenarioId(sc.id);
+                  }
+                }}
+                title={sc.desc}
+                className={`rounded-full border px-2.5 py-0.5 font-body text-[10px] echo-fade ${
+                  active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border/70 bg-card/60 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {sc.label}
+              </button>
+            );
+          })}
+        </div>
+        {responses.length > 0 && (() => {
+          const liveBreakdown = evaluateReflectionVsAdvice(responses.map((r) => r.response));
+          return (
+            <div className="flex items-center gap-3 font-body text-[10px] text-muted-foreground tabular-nums">
+              <span>Reflection: <strong className="text-primary">{liveBreakdown.reflectionRatio}%</strong></span>
+              <span>No-Advice Discipline: <strong className="text-foreground">{liveBreakdown.adviceAvoidanceRatio}%</strong></span>
+            </div>
+          );
+        })()}
       </div>
 
       {/* ─── LOADING ─── */}
@@ -354,6 +416,33 @@ const Simulation = ({ onComplete }: SimulationProps) => {
             <p className="font-body text-[13px] text-muted-foreground mt-2">
               Simulation Score: {finalResult.score}/100
             </p>
+            {finalResult.reflectionBreakdown && (
+              <div className="mt-4 rounded-xl border border-primary/25 bg-primary/[0.05] p-3.5 text-left">
+                <p className="font-body text-[10px] uppercase tracking-[0.18em] text-primary mb-2">
+                  Active Reflection vs. Problem-Solving Evaluation
+                </p>
+                <div className="grid grid-cols-2 gap-3 font-body text-[11px] tabular-nums">
+                  <div>
+                    <div className="flex justify-between mb-1">
+                      <span>Active Reflection</span>
+                      <span>{finalResult.reflectionBreakdown.reflectionRatio}%</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                      <div className="h-full bg-primary" style={{ width: `${finalResult.reflectionBreakdown.reflectionRatio}%` }} />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between mb-1">
+                      <span>Advice Avoidance</span>
+                      <span>{finalResult.reflectionBreakdown.adviceAvoidanceRatio}%</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                      <div className="h-full bg-foreground/80" style={{ width: `${finalResult.reflectionBreakdown.adviceAvoidanceRatio}%` }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="mt-4 flex flex-col gap-2 text-left">
               {Object.entries(finalResult.feedback).map(([key, value]) => (
                 <div key={key} className="rounded-xl border border-border/70 bg-background/70 p-3.5">
@@ -378,6 +467,33 @@ const Simulation = ({ onComplete }: SimulationProps) => {
                 <p className="font-body text-[13px] text-muted-foreground mt-2">
                   Score: {finalResult.score}/100 (need 60 to pass)
                 </p>
+                {finalResult.reflectionBreakdown && (
+                  <div className="mt-4 rounded-xl border border-border/70 bg-background/70 p-3.5 text-left">
+                    <p className="font-body text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-2">
+                      Active Reflection vs. Problem-Solving Evaluation
+                    </p>
+                    <div className="grid grid-cols-2 gap-3 font-body text-[11px] tabular-nums">
+                      <div>
+                        <div className="flex justify-between mb-1">
+                          <span>Active Reflection</span>
+                          <span>{finalResult.reflectionBreakdown.reflectionRatio}%</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full bg-primary" style={{ width: `${finalResult.reflectionBreakdown.reflectionRatio}%` }} />
+                        </div>
+                      </div>
+                      <div>
+                        <div className="flex justify-between mb-1">
+                          <span>Advice Avoidance</span>
+                          <span>{finalResult.reflectionBreakdown.adviceAvoidanceRatio}%</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full bg-foreground/80" style={{ width: `${finalResult.reflectionBreakdown.adviceAvoidanceRatio}%` }} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div className="mt-4 flex flex-col gap-2 text-left">
                   {Object.entries(finalResult.feedback).map(([key, value]) => (
                     <div key={key} className="rounded-xl border border-border/70 bg-background/70 p-3.5">
@@ -548,12 +664,21 @@ const Simulation = ({ onComplete }: SimulationProps) => {
                     <Underline size={14} />
                   </button>
                 </div>
+                <label htmlFor="sim-listener-response" className="sr-only">
+                  Type your response as a Listener
+                </label>
                 <textarea
+                  id="sim-listener-response"
                   ref={textareaRef}
                   value={freeTextInput}
                   onChange={(e) => setFreeTextInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing &&
+                      e.nativeEvent.keyCode !== 229
+                    ) {
                       e.preventDefault();
                       handleFreeTextSubmit();
                     }

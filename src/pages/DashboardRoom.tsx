@@ -13,6 +13,11 @@ import {
 import { useAppearance } from "@/hooks/use-appearance";
 import { useRandomQuote, FALLBACK_QUOTES, type Quote } from "@/hooks/use-quote";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  ambientAudioEngine,
+  SOUNDSCAPE_PROFILES,
+  type SoundscapeProfile,
+} from "@/lib/ambient-audio";
 
 type LayoutItem = {
   i: string;
@@ -148,6 +153,12 @@ const DashboardRoom = () => {
   const [showBgQuote, setShowBgQuote] = useState(false);
   const [bgQuoteMode, setBgQuoteMode] = useState<"random" | "selected">("random");
   const [selectedQuoteIdx, setSelectedQuoteIdx] = useState(0);
+  const [activeSoundscape, setActiveSoundscape] = useState<SoundscapeProfile | null>(() =>
+    ambientAudioEngine.getActiveProfile()
+  );
+  const [soundVolume, setSoundVolume] = useState(() =>
+    Math.round(ambientAudioEngine.getVolume() * 100)
+  );
   const {
     quote: randomQuote,
     loading: randomQuoteLoading,
@@ -229,17 +240,31 @@ const DashboardRoom = () => {
     };
   }, [paletteOpen]);
 
+  useEffect(() => {
+    const unsub = ambientAudioEngine.subscribe(() => {
+      setActiveSoundscape(ambientAudioEngine.getActiveProfile());
+      setSoundVolume(Math.round(ambientAudioEngine.getVolume() * 100));
+    });
+    return () => {
+      unsub();
+      ambientAudioEngine.stop();
+    };
+  }, []);
+
   const addWidget = async (type: WidgetType) => {
     if (!userId) return;
     setRoomError("");
     const maxY = widgets.reduce((max, w) => Math.max(max, w.position_y + w.height), 0);
+    const defaultWidth =
+      type === "somatic_map" || type === "daily_ritual" || type === "ambient_sound" ? 3 : 2;
+    const defaultHeight = type === "somatic_map" || type === "daily_ritual" ? 3 : 2;
     const baseInsert = {
       user_id: userId,
       type,
       position_x: 0,
       position_y: maxY,
-      width: 2,
-      height: 2,
+      width: defaultWidth,
+      height: defaultHeight,
       config: {},
     };
 
@@ -249,10 +274,13 @@ const DashboardRoom = () => {
       .select()
       .single();
 
-    // Compatibility fallback if live DB check constraint hasn't been relaxed to allow 'grounding' yet
+    // Compatibility fallback if live DB check constraint hasn't been relaxed to allow newer widget types yet
     if (
       error &&
-      type === "grounding" &&
+      (type === "grounding" ||
+        type === "somatic_map" ||
+        type === "ambient_sound" ||
+        type === "daily_ritual") &&
       (error.code === "23514" || /dashboard_widgets_type_check/i.test(error.message || ""))
     ) {
       const fallback = await supabase
@@ -260,7 +288,7 @@ const DashboardRoom = () => {
         .insert({
           ...baseInsert,
           type: "breathe",
-          config: { widget_kind: "grounding" },
+          config: { widget_kind: type },
         })
         .select()
         .single();
@@ -744,6 +772,118 @@ const DashboardRoom = () => {
                   )}
                 </div>
               )}
+            </PopoverContent>
+          </Popover>
+
+          {/* Ambient Soundscapes control */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Ambient soundscapes"
+                className={`font-body text-[11px] echo-fade inline-flex items-center gap-1.5 ${
+                  activeSoundscape
+                    ? "text-foreground border-b border-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {activeSoundscape && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary echo-pulse-dot" aria-hidden="true" />
+                )}
+                <span>soundscapes</span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="echo-paper rounded-xl border border-border p-0 shadow-lg w-[300px]"
+            >
+              <div className="p-4 border-b border-border/70 flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-display italic text-[16px] text-foreground leading-tight">
+                    Ambient Soundscapes
+                  </p>
+                  <p className="font-body text-[10px] text-muted-foreground mt-0.5">
+                    Generative WebAudio comfort textures.
+                  </p>
+                </div>
+                {activeSoundscape && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      ambientAudioEngine.stop();
+                      setActiveSoundscape(null);
+                    }}
+                    className="rounded-full border border-border bg-card/70 px-2.5 py-0.5 font-body text-[10px] text-muted-foreground hover:text-foreground echo-fade"
+                  >
+                    Mute
+                  </button>
+                )}
+              </div>
+
+              <div className="p-3 flex flex-col gap-1.5">
+                {SOUNDSCAPE_PROFILES.map((profile) => {
+                  const isPlaying = activeSoundscape === profile.id;
+                  return (
+                    <button
+                      key={profile.id}
+                      type="button"
+                      aria-pressed={isPlaying}
+                      onClick={() => {
+                        if (isPlaying) {
+                          ambientAudioEngine.stop();
+                          setActiveSoundscape(null);
+                        } else {
+                          ambientAudioEngine.start(profile.id);
+                          setActiveSoundscape(profile.id);
+                        }
+                      }}
+                      className={`w-full rounded-xl border px-3 py-2 text-left echo-fade ${
+                        isPlaying
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border/70 bg-background/60 text-foreground hover:border-primary/45 hover:bg-card"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display italic text-[15px] leading-tight">
+                          {profile.label}
+                        </span>
+                        <span className="font-body text-[9px] uppercase tracking-wider opacity-80">
+                          {isPlaying ? "Playing" : "Play"}
+                        </span>
+                      </div>
+                      <p
+                        className={`font-body text-[10px] mt-0.5 leading-snug ${
+                          isPlaying ? "opacity-85" : "text-muted-foreground"
+                        }`}
+                      >
+                        {profile.desc}
+                      </p>
+                    </button>
+                  );
+                })}
+
+                <div className="pt-2 mt-1 border-t border-border/70 flex items-center gap-2 px-1">
+                  <span className="font-body text-[10px] text-muted-foreground shrink-0">
+                    Volume
+                  </span>
+                  <input
+                    type="range"
+                    min={5}
+                    max={100}
+                    value={soundVolume}
+                    aria-label="Sanctuary soundscape volume"
+                    onChange={(e) => {
+                      const next = Number(e.target.value);
+                      setSoundVolume(next);
+                      ambientAudioEngine.setVolume(next / 100);
+                    }}
+                    className="flex-1 accent-primary cursor-pointer"
+                  />
+                  <span className="font-body text-[10px] tabular-nums text-muted-foreground w-7 text-right">
+                    {soundVolume}%
+                  </span>
+                </div>
+              </div>
             </PopoverContent>
           </Popover>
 

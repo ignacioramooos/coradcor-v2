@@ -308,6 +308,7 @@ const Formation = () => {
               score={score}
               maxPoints={MAX_POINTS}
               certifiedAt={certifiedAt}
+              tierTitle="Tier 1 · Novice Companion"
             />
           </div>
 

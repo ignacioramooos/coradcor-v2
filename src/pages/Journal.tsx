@@ -1,7 +1,9 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, BookOpen, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { analyzeCrisisRisk } from "@/lib/crisis-detector";
+import { CrisisBanner } from "@/components/echo/chat/CrisisBanner";
 import { EchoLogo } from "@/components/echo/EchoLogo";
 import { ModeSelector } from "@/components/echo/journal/ModeSelector";
 import { MoodCheckin } from "@/components/echo/journal/MoodCheckin";
@@ -10,10 +12,12 @@ import { ShelfModal } from "@/components/echo/journal/ShelfModal";
 import { ShareModal } from "@/components/echo/journal/ShareModal";
 import { FreeEditor } from "@/components/echo/journal/modes/FreeEditor";
 import { GuidedEditor } from "@/components/echo/journal/modes/GuidedEditor";
+import { DualPerspectiveEditor } from "@/components/echo/journal/modes/DualPerspectiveEditor";
 import { BulletEditor } from "@/components/echo/journal/modes/BulletEditor";
 import { UnspeakableEditor } from "@/components/echo/journal/modes/UnspeakableEditor";
 import { OneSentenceEditor } from "@/components/echo/journal/modes/OneSentenceEditor";
 import { PromptedEditor } from "@/components/echo/journal/modes/PromptedEditor";
+import { SomaticBodyMapWidget, type SomaticSelection } from "@/components/echo/room/widgets/SomaticBodyMapWidget";
 import type { JournalMode } from "@/components/echo/journal/journalData";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "sonner";
@@ -37,6 +41,8 @@ const Journal = () => {
   const [emotionTags, setEmotionTags] = useState<string[]>([]);
   const [moodBefore, setMoodBefore] = useState<string | null>(null);
   const [moodAfter, setMoodAfter] = useState<string | null>(null);
+  const [somaticOpen, setSomaticOpen] = useState(false);
+  const [somaticSelections, setSomaticSelections] = useState<SomaticSelection[]>([]);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -89,6 +95,7 @@ const Journal = () => {
   const resetEditor = () => {
     setContent("");
     setEmotionTags([]);
+    setSomaticSelections([]);
     setMoodBefore(null);
     setMoodAfter(null);
     setShowPostSave(false);
@@ -100,6 +107,7 @@ const Journal = () => {
     setMode(m);
     setContent("");
     setEmotionTags([]);
+    setSomaticSelections([]);
     setShowPostSave(false);
     setSavedEntryId(null);
     setViewingEntry(null);
@@ -114,12 +122,17 @@ const Journal = () => {
     setSaving(true);
 
     let finalContent = content;
+    if (somaticSelections.length > 0) {
+      finalContent += `\n\n[somatic: ${somaticSelections
+        .map((s) => `${s.regionId}:${s.sensation}`)
+        .join(", ")}]`;
+    }
     if (mode === "unspeakable" && emotionTags.length > 0) {
-      finalContent = content + "\n\n[tags: " + emotionTags.join(", ") + "]";
+      finalContent = finalContent + "\n\n[tags: " + emotionTags.join(", ") + "]";
     }
 
     try {
-      const { data, error } = await supabase
+      let insertRes = await supabase
         .from("journal_entries")
         .insert({
           user_id: userId,
@@ -130,6 +143,23 @@ const Journal = () => {
         } as any)
         .select()
         .single();
+
+      // Enum compatibility fallback if dual_perspective isn't migrated on remote DB
+      if (insertRes.error && mode === "dual_perspective") {
+        insertRes = await supabase
+          .from("journal_entries")
+          .insert({
+            user_id: userId,
+            mode: "guided" as any,
+            content: finalContent,
+            mood_before: moodBefore,
+            visibility: "private" as any,
+          } as any)
+          .select()
+          .single();
+      }
+
+      const { data, error } = insertRes;
 
       if (error) throw error;
       if (!data) throw new Error("No data returned from insert");
@@ -204,6 +234,8 @@ const Journal = () => {
         return <FreeEditor value={content} onChange={setContent} />;
       case "guided":
         return <GuidedEditor value={content} onChange={setContent} />;
+      case "dual_perspective":
+        return <DualPerspectiveEditor value={content} onChange={setContent} />;
       case "bullet":
         return <BulletEditor value={content} onChange={setContent} />;
       case "unspeakable":
@@ -213,6 +245,7 @@ const Journal = () => {
             onChange={setContent}
             tags={emotionTags}
             onTagsChange={setEmotionTags}
+            onBurnComplete={() => setSomaticSelections([])}
           />
         );
       case "one_sentence":
@@ -224,9 +257,12 @@ const Journal = () => {
     }
   };
 
+  const crisisRisk = useMemo(() => analyzeCrisisRisk(content), [content]);
+
   const modeLabels: Record<string, string> = {
     free: "Free",
     guided: "Guided",
+    dual_perspective: "Dual Perspective",
     bullet: "Bullet",
     unspeakable: "Unspeakable",
     one_sentence: "One Sentence",
@@ -391,13 +427,47 @@ const Journal = () => {
               <ModeSelector active={mode} onChange={switchMode} />
 
               {/* Mood before */}
-              <div className="mt-6 mb-6">
+              <div className="mt-6 mb-4">
                 <MoodCheckin
                   label="Right now I feel —"
                   value={moodBefore}
                   onChange={setMoodBefore}
                 />
               </div>
+
+              {/* Optional Somatic Body Map Check-in */}
+              <div className="mb-6">
+                <button
+                  type="button"
+                  onClick={() => setSomaticOpen((o) => !o)}
+                  aria-expanded={somaticOpen}
+                  className="rounded-full border border-border/70 bg-background/70 px-3.5 py-1 font-body text-[11px] text-muted-foreground hover:text-foreground hover:border-primary/40 echo-fade"
+                >
+                  {somaticOpen ? "Hide Somatic Body Map" : "+ Somatic Body Map (check body sensations)"}
+                  {somaticSelections.length > 0 && ` (${somaticSelections.length})`}
+                </button>
+                {somaticOpen && (
+                  <div className="mt-3 echo-scale-in">
+                    <SomaticBodyMapWidget
+                      compact
+                      value={somaticSelections}
+                      onSelectChange={setSomaticSelections}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {crisisRisk.flagged && (
+                <div className="mb-4 rounded-xl overflow-hidden border border-foreground/20">
+                  <CrisisBanner
+                    engineLabel={
+                      crisisRisk.offline
+                        ? `Offline Edge Safety (${crisisRisk.engine})`
+                        : `Edge Safety Interceptor (${crisisRisk.engine})`
+                    }
+                  />
+                </div>
+              )}
 
               {/* Editor */}
               <div className="flex-1">{renderEditor()}</div>

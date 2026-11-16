@@ -20,6 +20,7 @@ const ChatRoom = lazy(() => import("./pages/ChatRoom.tsx"));
 const DashboardRoom = lazy(() => import("./pages/DashboardRoom.tsx"));
 const Formation = lazy(() => import("./pages/Formation.tsx"));
 const Journal = lazy(() => import("./pages/Journal.tsx"));
+const Letters = lazy(() => import("./pages/Letters.tsx"));
 const ListenerDashboard = lazy(() => import("./pages/ListenerDashboard.tsx"));
 const ListenerSignup = lazy(() => import("./pages/ListenerSignup.tsx"));
 const ListenQueue = lazy(() => import("./pages/ListenQueue.tsx"));
@@ -92,12 +93,14 @@ const AppInner = () => {
             <Route path="/dashboard/listener" element={<ProtectedRoute allow={["listener"]}><ListenerDashboard /></ProtectedRoute>} />
             <Route path="/dashboard/room" element={<ProtectedRoute><DashboardRoom /></ProtectedRoute>} />
             <Route path="/dashboard/journal" element={<ProtectedRoute><Journal /></ProtectedRoute>} />
+            <Route path="/dashboard/letters" element={<ProtectedRoute><Letters /></ProtectedRoute>} />
             <Route path="/dashboard/shelf" element={<ProtectedRoute><MemoryShelfPage /></ProtectedRoute>} />
             <Route path="/dashboard/patterns" element={<ProtectedRoute><PatternsPage /></ProtectedRoute>} />
             <Route path="/dashboard/breathe" element={<ProtectedRoute><Breathe /></ProtectedRoute>} />
             <Route path="/dashboard" element={<ProtectedRoute><RoleRedirect /></ProtectedRoute>} />
 
             {/* Legacy / shorthand aliases */}
+            <Route path="/letters" element={<Navigate to="/dashboard/letters" replace />} />
             <Route path="/journal" element={<Navigate to="/dashboard/journal" replace />} />
             <Route path="/shelf" element={<Navigate to="/dashboard/shelf" replace />} />
             <Route path="/memory-shelf" element={<Navigate to="/dashboard/shelf" replace />} />

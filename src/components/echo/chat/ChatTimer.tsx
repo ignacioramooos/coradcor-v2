@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface ChatTimerProps {
@@ -8,6 +8,9 @@ interface ChatTimerProps {
   extendVotes: string[];
   userId: string;
   onTimeUp: () => void;
+  onClosurePhaseChange?: (inClosure: boolean) => void;
+  closureActive?: boolean;
+  onToggleClosure?: () => void;
   isFocusMode?: boolean;
 }
 
@@ -18,11 +21,20 @@ export const ChatTimer = ({
   extendVotes,
   userId,
   onTimeUp,
+  onClosurePhaseChange,
+  closureActive,
+  onToggleClosure,
   isFocusMode,
 }: ChatTimerProps) => {
   const [remaining, setRemaining] = useState<number | null>(null);
   const [showExtendPrompt, setShowExtendPrompt] = useState(false);
   const [hasVoted, setHasVoted] = useState(false);
+  const onTimeUpRef = useRef(onTimeUp);
+  const onClosurePhaseChangeRef = useRef(onClosurePhaseChange);
+  const lastClosureActiveRef = useRef<boolean | null>(null);
+
+  onTimeUpRef.current = onTimeUp;
+  onClosurePhaseChangeRef.current = onClosurePhaseChange;
 
   useEffect(() => {
     setHasVoted(extendVotes.includes(userId));
@@ -37,6 +49,12 @@ export const ChatTimer = ({
       const diff = Math.max(0, Math.floor((end - now) / 1000));
       setRemaining(diff);
 
+      const inClosure = diff <= 120 && diff > 0;
+      if (lastClosureActiveRef.current !== inClosure) {
+        lastClosureActiveRef.current = inClosure;
+        onClosurePhaseChangeRef.current?.(inClosure);
+      }
+
       if (diff <= 60 && diff > 0 && extensionsUsed < 2) {
         setShowExtendPrompt(true);
       } else if (diff > 60) {
@@ -44,14 +62,14 @@ export const ChatTimer = ({
       }
 
       if (diff === 0) {
-        onTimeUp();
+        onTimeUpRef.current();
       }
     };
 
     tick();
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [timerEndAt, extensionsUsed, onTimeUp]);
+  }, [timerEndAt, extensionsUsed]);
 
   const handleVoteExtend = useCallback(async () => {
     if (hasVoted || !sessionId) return;
@@ -92,20 +110,40 @@ export const ChatTimer = ({
       }`}
     >
       <div className="mx-auto w-full max-w-echo flex items-center justify-between gap-3 px-4 py-1.5">
-        <span
-          aria-label={`Time remaining ${display}`}
-          className={`font-body text-[11px] tracking-[0.18em] tabular-nums ${
-            isLow
-              ? isFocusMode
-                ? "text-background font-medium"
-                : "text-primary font-medium"
-              : isFocusMode
-                ? "text-background/60"
-                : "text-muted-foreground"
-          }`}
-        >
-          {display}
-        </span>
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-label={`Time remaining ${display}`}
+            className={`font-body text-[11px] tracking-[0.18em] tabular-nums ${
+              isLow
+                ? isFocusMode
+                  ? "text-background font-medium"
+                  : "text-primary font-medium"
+                : isFocusMode
+                  ? "text-background/60"
+                  : "text-muted-foreground"
+            }`}
+          >
+            {display}
+          </span>
+          {onToggleClosure && (
+            <button
+              type="button"
+              onClick={onToggleClosure}
+              aria-pressed={Boolean(closureActive)}
+              className={`rounded-full border px-2.5 py-0.5 font-body text-[10px] echo-fade ${
+                closureActive
+                  ? isFocusMode
+                    ? "border-background bg-background text-foreground"
+                    : "border-primary bg-primary text-primary-foreground"
+                  : isFocusMode
+                    ? "border-background/30 text-background/75 hover:bg-background/10"
+                    : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Closure ritual
+            </button>
+          )}
+        </div>
         {showExtendPrompt && extensionsUsed < 2 && (
           <div className="flex items-center gap-2 echo-rise">
             <span
