@@ -1,49 +1,26 @@
-## Objetivo
+# Languages, Philosophy section, and free navigation
 
-Sacar "Informe" de la barra superior de la landing y reemplazarlo por un botón "Recursos" que abra una nueva página pública `/recursos`. Esa página lista recursos útiles (líneas de ayuda, guías, y publicaciones como el Informe 2026) desde donde se accede al informe.
+## 1. Full translation (EN / ES / FR / PT)
+- Every page except chat messages gets its text moved into the language files, with English, Spanish, French and Portuguese versions. Mixed-language pages (Recursos, Informe 2026, Thank you wall, landing page, dashboards, My Room, journal, auth pages, footer, menus) get fixed so each version is fully in one language — e.g. "Resources" in English, "Recursos" in Spanish, "Ressources" in French.
+- Language picker in the top bar shows only these 4 languages (other languages are hidden for now, kept for later).
+- Page addresses stay the same (e.g. /recursos keeps working, /resources too).
+- Chat messages themselves are left untouched.
 
-## Cambios
+## 2. New "Philosophy" section (/philosophy)
+- Added to the top bar of the landing page and to the signed-in navigation.
+- **Marcus Aurelius block**: a featured "quote of the day" from your API, a "another quote" button, and a browser by book (I–XII) with every passage. Each quote shows its reference (e.g. Meditaciones VII.11).
+- Quotes are shown in the original Spanish in every language version (with a small note "original in Spanish"), since the API only provides Spanish. Built so more philosophers can be added later.
+- **Forum of essays**: signed-in users can publish an essay (title + text) or upload a document (PDF/DOCX/TXT). Everyone can read; only the author can edit or delete their own. Posts show the author's chosen username only (anonymity rule). Optional comments under each post.
+- Crisis keyword detection runs on essays and comments like everywhere else.
 
-### 1. Nueva página `src/pages/Resources.tsx` (ruta `/recursos`)
+## 3. Walk freely around the site when signed in
+- Remove the automatic redirect that sends signed-in people from the landing page to their dashboard.
+- Clicking "● Cor ad Cor" in the top-left corner goes to the landing page everywhere (dashboards included).
+- When signed in, the landing page top bar shows the person's username (with avatar) and a "My dashboard" button instead of "Login"; it opens a small menu with Dashboard / Sign out.
+- Public pages (Recursos, Philosophy, Thanks, Informe) show the same signed-in indicator.
 
-Página pública, mismo layout editorial que `Report2026.tsx` (header + main centrado + footer sobrio). Estructura:
-
-- **Header** — reutiliza el header de la landing (logo · Volver).
-- **Intro** — una línea: "Un lugar tranquilo para encontrar ayuda, lecturas y herramientas."
-- **Sección "Líneas de ayuda"** — tarjetas con las líneas uruguayas que ya viven en `CrisisInfoOverlay.tsx` (Línea Vida 0800 0767, Salud Mental ASSE 0800 1920, Emergencias 911/105). Reutilizamos los mismos datos para mantener una sola fuente.
-- **Sección "Publicaciones"** — tarjetas de lectura. Primera y única por ahora:
-  - *Informe Cor ad Cor 2026 · Día Nacional de Prevención del Suicidio en Uruguay* → link a `/informe-2026`.
-- **Sección "Herramientas dentro de Cor ad Cor"** — links suaves a `/dashboard/breathe`, `/dashboard/journal`, `/aura` (accesibles solo con sesión; si no hay sesión, empujan a `/login`).
-- **Footer** — el mismo footer discreto del resto.
-
-La página `/informe-2026` sigue existiendo y accesible; solo cambia cómo se llega a ella desde la landing.
-
-### 2. Barra superior de la landing (`src/pages/Index.tsx`)
-
-- Desktop nav: reemplazar el link `Informe` por `Recursos` (mismo estilo). Orden final: **Why · About · Recursos · Thanks · Listen · Login**.
-- Menú móvil (`DropdownMenu`): reemplazar el item "Informe 2026" por "Recursos" apuntando a `/recursos`.
-- El banner sutil bajo el hero que hoy linkea a `/informe-2026` pasa a linkear a `/recursos` con copy adaptado ("Recursos y publicaciones · líneas de ayuda, guías, Informe 2026"). Alternativa: eliminarlo del hero, ya que ahora vive en la barra. Prefiero **eliminarlo** para no duplicar entrada y mantener la landing limpia — confirmar en implementación.
-
-### 3. Footer de la landing
-
-En el `<nav>` del footer, reemplazar el link "Informe" por "Recursos" (`/recursos`). El resto (About, Why, Thanks, Privacy, Terms) queda igual.
-
-### 4. Rutas (`src/App.tsx`)
-
-- Añadir `<Route path="/recursos" element={<Resources />} />` (lazy import).
-- Mantener `/informe-2026` y `/informe` como están (accesibles desde `/recursos`).
-
-## Fuera de alcance
-
-- No se cambian estilos globales ni tokens.
-- No se modifica el contenido del Informe 2026.
-- No se toca `CrisisInfoOverlay` (solo se reutilizan sus datos, replicados en la nueva página; si preferís que los extraiga a `src/data/help-lines.ts` para compartir, decilo).
-
-## Detalles técnicos
-
-Archivos afectados:
-- `src/pages/Resources.tsx` — nuevo.
-- `src/App.tsx` — nueva ruta lazy.
-- `src/pages/Index.tsx` — nav desktop, dropdown móvil, footer, banner del hero.
-
-Sin cambios de base de datos, sin edge functions, sin dependencias nuevas.
+## Technical details
+- i18n: extend `src/locales/{en,es,fr,pt}.json`; wrap all hardcoded strings in `t()`; restrict picker in `src/lib/i18n.ts` config.
+- Quotes: client fetch to `https://marcus-api.foroagora.org/v1/quotes/daily`, `/random`, `/books`, `/books/:book` via React Query (cached). Verify CORS first; if blocked, proxy through a small edge function.
+- DB migration: `philosophy_posts` (id, user_id, title, body, file_path, created_at, updated_at) and `philosophy_comments`, with GRANTs + RLS (public read, owner write). Private-free storage bucket `philosophy-docs` with owner-only upload/delete policies, size limit ~10MB.
+- `Index.tsx`: drop the `navigate(dashboardForRole(role))` effect; add a shared `SiteHeaderAuth` piece used on public pages; logo links to `/` in `SharedFeatureNav` and dashboard headers.
