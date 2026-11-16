@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Bold, Italic, Underline, Maximize2, Minimize2 } from "lucide-react";
+import { AlertTriangle, Bold, Check, Italic, Maximize2, Minimize2, Underline, X } from "lucide-react";
 import {
   generateSimulation,
   evaluateFreeText,
@@ -32,7 +32,11 @@ type Phase =
   | "failed";
 
 const renderFormatted = (content: string) => {
-  const html = content
+  const escaped = content
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  const html = escaped
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/\*(.+?)\*/g, "<em>$1</em>")
     .replace(/__(.+?)__/g, "<u>$1</u>");
@@ -71,22 +75,35 @@ const Simulation = ({ onComplete }: SimulationProps) => {
     }
   }, []);
 
-  useEffect(() => { loadSimulation(); }, [loadSimulation]);
+  useEffect(() => {
+    loadSimulation();
+  }, [loadSimulation]);
 
   useEffect(() => {
     messagesRef.current?.scrollTo({ top: messagesRef.current.scrollHeight, behavior: "auto" });
   }, [responses, currentFeedback, currentTurn]);
 
-  const insertFormat = useCallback((prefix: string, suffix: string) => {
-    const ta = textareaRef.current;
-    if (!ta) return;
-    const start = ta.selectionStart;
-    const end = ta.selectionEnd;
-    const selected = freeTextInput.substring(start, end);
-    const newVal = freeTextInput.substring(0, start) + prefix + selected + suffix + freeTextInput.substring(end);
-    setFreeTextInput(newVal);
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(start + prefix.length, end + prefix.length); }, 0);
-  }, [freeTextInput]);
+  const insertFormat = useCallback(
+    (prefix: string, suffix: string) => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      const selected = freeTextInput.substring(start, end);
+      const newVal =
+        freeTextInput.substring(0, start) +
+        prefix +
+        selected +
+        suffix +
+        freeTextInput.substring(end);
+      setFreeTextInput(newVal);
+      setTimeout(() => {
+        ta.focus();
+        ta.setSelectionRange(start + prefix.length, end + prefix.length);
+      }, 0);
+    },
+    [freeTextInput]
+  );
 
   // ─── HANDLE MULTIPLE CHOICE ───
   const handleMCSelect = (optionIndex: number) => {
@@ -95,17 +112,20 @@ const Simulation = ({ onComplete }: SimulationProps) => {
     const option = turn.options[optionIndex];
 
     if (option.correct) {
-      const resp: TurnResponse = { turnIndex: currentTurn, response: option.text, correct: true, feedback: turn.correct_feedback };
-      setResponses(prev => [...prev, resp]);
+      const resp: TurnResponse = {
+        turnIndex: currentTurn,
+        response: option.text,
+        correct: true,
+        feedback: turn.correct_feedback,
+      };
+      setResponses((prev) => [...prev, resp]);
       setCurrentFeedback({ correct: true, text: turn.correct_feedback });
       setPhase("showing-feedback");
     } else {
-      // Incorrect
       if (retriesUsed < 2) {
         setCurrentFeedback({ correct: false, text: option.feedback });
         setPhase("retry-screen");
       } else {
-        // Full restart
         setPhase("restart-screen");
       }
     }
@@ -131,7 +151,7 @@ const Simulation = ({ onComplete }: SimulationProps) => {
           correct: true,
           feedback: evalResult.feedback,
         };
-        setResponses(prev => [...prev, resp]);
+        setResponses((prev) => [...prev, resp]);
         setCurrentFeedback({ correct: true, text: evalResult.feedback });
         setFreeTextInput("");
         setPhase("showing-feedback");
@@ -145,8 +165,13 @@ const Simulation = ({ onComplete }: SimulationProps) => {
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Evaluation failed");
-      const resp: TurnResponse = { turnIndex: currentTurn, response: freeTextInput.trim(), correct: true, feedback: "Response accepted." };
-      setResponses(prev => [...prev, resp]);
+      const resp: TurnResponse = {
+        turnIndex: currentTurn,
+        response: freeTextInput.trim(),
+        correct: true,
+        feedback: "Response accepted.",
+      };
+      setResponses((prev) => [...prev, resp]);
       setFreeTextInput("");
       setCurrentFeedback({ correct: true, text: "Response accepted." });
       setPhase("showing-feedback");
@@ -159,13 +184,14 @@ const Simulation = ({ onComplete }: SimulationProps) => {
   const advanceTurn = async () => {
     setCurrentFeedback(null);
     if (currentTurn + 1 >= turns.length) {
-      // Final evaluation
       setPhase("final-evaluating");
       try {
-        const convoText = responses.map(r => {
-          const turn = turns[r.turnIndex];
-          return `Alex: ${turn.seeker_message}\nListener: ${r.response}`;
-        }).join("\n\n");
+        const convoText = responses
+          .map((r) => {
+            const turn = turns[r.turnIndex];
+            return `Alex: ${turn.seeker_message}\nListener: ${r.response}`;
+          })
+          .join("\n\n");
 
         const result = await finalEvaluation(convoText);
         setFinalResult(result);
@@ -185,14 +211,14 @@ const Simulation = ({ onComplete }: SimulationProps) => {
         setPhase("failed");
       }
     } else {
-      setCurrentTurn(prev => prev + 1);
+      setCurrentTurn((prev) => prev + 1);
       setPhase("active");
     }
   };
 
   // ─── RETRY ───
   const handleRetry = () => {
-    setRetriesUsed(prev => prev + 1);
+    setRetriesUsed((prev) => prev + 1);
     setCurrentFeedback(null);
     setFreeTextInput("");
     setPhase("active");
@@ -206,56 +232,70 @@ const Simulation = ({ onComplete }: SimulationProps) => {
 
   const turn = turns[currentTurn];
 
-  // ─── RENDER ───
   return (
-    <div className={`flex flex-col ${isFocusMode ? "fixed inset-0 z-50 bg-background" : "h-full"}`}
-      style={{ minHeight: isFocusMode ? undefined : "70vh" }}>
-
+    <div
+      className={`flex flex-col ${
+        isFocusMode
+          ? "fixed inset-0 z-50 bg-background"
+          : "echo-paper rounded-[var(--radius)] border border-border/70 echo-card-shadow overflow-hidden"
+      }`}
+      style={{ minHeight: isFocusMode ? undefined : "70vh" }}
+    >
       {/* Top bar */}
-      <div className="bg-foreground text-background px-3 py-1 flex items-center justify-between flex-shrink-0">
-        <span className="font-display italic text-[16px]">● Echo — Formation: Simulation</span>
-        <div className="flex items-center gap-2">
+      <div className="border-b border-border/70 bg-card/85 px-4 py-2.5 flex items-center justify-between gap-3 flex-shrink-0">
+        <span className="font-display italic text-[18px] text-foreground flex items-center gap-1.5">
+          <span className="text-primary">●</span> Cor ad Cor — Formation: Simulation
+        </span>
+        <div className="flex items-center gap-3">
           {turns.length > 0 && phase !== "loading" && (
-            <span className="font-body text-[11px]">
+            <span className="font-body text-[11px] text-muted-foreground">
               Turn {Math.min(currentTurn + 1, turns.length)} / {turns.length}
             </span>
           )}
-          <span className="font-body text-[11px]">
-            ⚠ {2 - retriesUsed} {2 - retriesUsed === 1 ? "retry" : "retries"} remaining
+          <span className="font-body text-[11px] text-foreground inline-flex items-center gap-1">
+            <AlertTriangle size={12} strokeWidth={1.6} className="text-primary" />
+            {2 - retriesUsed} {2 - retriesUsed === 1 ? "retry" : "retries"} left
           </span>
           <button
-            onClick={() => setIsFocusMode(f => !f)}
-            className="text-background echo-fade p-0.5"
+            type="button"
+            onClick={() => setIsFocusMode((f) => !f)}
+            className="rounded-md p-1 text-muted-foreground hover:text-foreground echo-fade"
             title={isFocusMode ? "Exit Focus Mode" : "Focus Mode"}
+            aria-label={isFocusMode ? "Exit Focus Mode" : "Enter Focus Mode"}
           >
-            {isFocusMode ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            {isFocusMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
           </button>
         </div>
       </div>
 
       {/* ─── LOADING ─── */}
       {phase === "loading" && (
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center p-8">
           <div className="text-center">
-            <span className="font-body text-[14px]">●</span>
-            <p className="font-body text-[12px] text-muted-foreground mt-1">Generating simulation...</p>
+            <span className="font-body text-[14px] text-primary">●</span>
+            <p className="font-body text-[12px] text-muted-foreground mt-2">
+              Preparing your live empathy simulation...
+            </p>
           </div>
         </div>
       )}
 
       {/* ─── RETRY SCREEN ─── */}
       {phase === "retry-screen" && (
-        <div className="flex-1 flex items-center justify-center px-3">
-          <div className="max-w-[480px] text-center">
-            <h2 className="font-display text-[36px] text-foreground">Not quite.</h2>
-            <p className="font-body text-[13px] text-foreground mt-2">{currentFeedback?.text}</p>
-            <p className="font-body text-[12px] text-muted-foreground mt-2">
+        <div className="flex-1 flex items-center justify-center px-4 py-8">
+          <div className="max-w-[460px] text-center echo-rise">
+            <h2 className="font-display italic text-[36px] text-foreground">Not quite.</h2>
+            <p className="font-body text-[13px] text-foreground/90 mt-2.5 leading-relaxed">
+              {currentFeedback?.text}
+            </p>
+            <p className="font-body text-[12px] text-muted-foreground mt-3">
               You have {2 - retriesUsed - 1} {2 - retriesUsed - 1 === 1 ? "retry" : "retries"} remaining.
               {retriesUsed >= 1 && " This is your last retry."}
             </p>
             <button
+              type="button"
               onClick={handleRetry}
-              className="mt-3 border border-foreground bg-foreground text-background px-3 py-1 font-body text-[13px] uppercase tracking-widest echo-fade"
+              className="mt-5 rounded-full border border-primary bg-primary text-primary-foreground px-6 py-2.5 font-body text-[13px] tracking-[0.04em] echo-fade"
             >
               Try this turn again
             </button>
@@ -265,15 +305,16 @@ const Simulation = ({ onComplete }: SimulationProps) => {
 
       {/* ─── RESTART SCREEN ─── */}
       {phase === "restart-screen" && (
-        <div className="flex-1 flex items-center justify-center px-3">
-          <div className="max-w-[480px] text-center">
-            <h2 className="font-display text-[36px] text-foreground">Starting over.</h2>
-            <p className="font-body text-[13px] text-foreground mt-2">
+        <div className="flex-1 flex items-center justify-center px-4 py-8">
+          <div className="max-w-[460px] text-center echo-rise">
+            <h2 className="font-display italic text-[36px] text-foreground">Starting over.</h2>
+            <p className="font-body text-[13px] text-foreground/90 mt-2.5 leading-relaxed">
               The simulation generates a new scenario each time. This means more practice, never repetition.
             </p>
             <button
+              type="button"
               onClick={handleRestart}
-              className="mt-3 border border-foreground bg-foreground text-background px-3 py-1 font-body text-[13px] uppercase tracking-widest echo-fade"
+              className="mt-5 rounded-full border border-primary bg-primary text-primary-foreground px-6 py-2.5 font-body text-[13px] tracking-[0.04em] echo-fade"
             >
               Begin New Simulation →
             </button>
@@ -283,39 +324,43 @@ const Simulation = ({ onComplete }: SimulationProps) => {
 
       {/* ─── FINAL EVALUATING ─── */}
       {phase === "final-evaluating" && (
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center p-8">
           <div className="text-center">
-            <span className="font-body text-[14px]">●</span>
-            <p className="font-body text-[12px] text-muted-foreground mt-1">Evaluating your performance...</p>
+            <span className="font-body text-[14px] text-primary">●</span>
+            <p className="font-body text-[12px] text-muted-foreground mt-2">
+              Evaluating your performance...
+            </p>
           </div>
         </div>
       )}
 
       {/* ─── EVALUATING FREE TEXT ─── */}
       {phase === "evaluating-free-text" && (
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center p-8">
           <div className="text-center">
-            <span className="font-body text-[14px]">●</span>
-            <p className="font-body text-[12px] text-muted-foreground mt-1">Evaluating response...</p>
+            <span className="font-body text-[14px] text-primary">●</span>
+            <p className="font-body text-[12px] text-muted-foreground mt-2">
+              Evaluating response...
+            </p>
           </div>
         </div>
       )}
 
       {/* ─── PASSED ─── */}
       {phase === "passed" && finalResult && (
-        <div className="flex-1 flex items-center justify-center px-3">
-          <div className="max-w-[480px] text-center">
-            <h1 className="font-display text-[48px] text-foreground">You passed.</h1>
-            <p className="font-body text-[14px] text-muted-foreground mt-2">
+        <div className="flex-1 flex items-center justify-center px-4 py-8">
+          <div className="max-w-[500px] text-center echo-scale-in">
+            <h1 className="font-display italic text-[46px] text-foreground">You passed.</h1>
+            <p className="font-body text-[13px] text-muted-foreground mt-2">
               Simulation Score: {finalResult.score}/100
             </p>
-            <div className="mt-3 flex flex-col gap-1 text-left">
+            <div className="mt-4 flex flex-col gap-2 text-left">
               {Object.entries(finalResult.feedback).map(([key, value]) => (
-                <div key={key} className="border border-foreground p-2">
-                  <p className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
+                <div key={key} className="rounded-xl border border-border/70 bg-background/70 p-3.5">
+                  <p className="font-body text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                     {key.replace(/_/g, " ")}
                   </p>
-                  <p className="font-body text-[12px] text-foreground mt-0.5">{value}</p>
+                  <p className="font-body text-[12px] text-foreground mt-1 leading-relaxed">{value}</p>
                 </div>
               ))}
             </div>
@@ -325,30 +370,35 @@ const Simulation = ({ onComplete }: SimulationProps) => {
 
       {/* ─── FAILED ─── */}
       {phase === "failed" && (
-        <div className="flex-1 flex items-center justify-center px-3">
-          <div className="max-w-[480px] text-center">
-            <h1 className="font-display text-[48px] text-foreground">Not yet.</h1>
+        <div className="flex-1 flex items-center justify-center px-4 py-8">
+          <div className="max-w-[500px] text-center echo-rise">
+            <h1 className="font-display italic text-[44px] text-foreground">Not yet.</h1>
             {finalResult && (
               <>
-                <p className="font-body text-[14px] text-muted-foreground mt-2">
+                <p className="font-body text-[13px] text-muted-foreground mt-2">
                   Score: {finalResult.score}/100 (need 60 to pass)
                 </p>
-                <div className="mt-3 flex flex-col gap-1 text-left">
+                <div className="mt-4 flex flex-col gap-2 text-left">
                   {Object.entries(finalResult.feedback).map(([key, value]) => (
-                    <div key={key} className="border border-foreground p-2">
-                      <p className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
+                    <div key={key} className="rounded-xl border border-border/70 bg-background/70 p-3.5">
+                      <p className="font-body text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                         {key.replace(/_/g, " ")}
                       </p>
-                      <p className="font-body text-[12px] text-foreground mt-0.5">{value}</p>
+                      <p className="font-body text-[12px] text-foreground mt-1 leading-relaxed">{value}</p>
                     </div>
                   ))}
                 </div>
               </>
             )}
-            {error && <p className="font-body text-[11px] text-foreground mt-2">⚠ {error}</p>}
+            {error && (
+              <p className="font-body text-[11px] text-destructive mt-3 flex items-center justify-center gap-1.5">
+                <AlertTriangle size={12} /> {error}
+              </p>
+            )}
             <button
+              type="button"
               onClick={handleRestart}
-              className="mt-3 border border-foreground bg-foreground text-background px-3 py-1 font-body text-[13px] uppercase tracking-widest echo-fade"
+              className="mt-5 rounded-full border border-primary bg-primary text-primary-foreground px-6 py-2.5 font-body text-[13px] tracking-[0.04em] echo-fade"
             >
               Retry Simulation →
             </button>
@@ -359,39 +409,51 @@ const Simulation = ({ onComplete }: SimulationProps) => {
       {/* ─── ACTIVE / SHOWING FEEDBACK ─── */}
       {(phase === "active" || phase === "showing-feedback") && turn && (
         <>
-          {/* Message area */}
           <div
             ref={messagesRef}
-            className={`flex-1 min-h-0 overflow-y-auto px-3 py-3 flex flex-col gap-2 ${
+            className={`flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-3.5 bg-background/40 ${
               isFocusMode ? "" : "max-h-[calc(100vh-320px)]"
             }`}
             style={{ overscrollBehavior: "contain" }}
           >
-            {/* Previous turns (exclude the most recent if we're showing its feedback separately) */}
             {responses.map((resp, i) => {
               const t = turns[resp.turnIndex];
               const isLatest = i === responses.length - 1 && phase === "showing-feedback";
               return (
-                <div key={i} className="flex flex-col gap-1">
+                <div key={i} className="flex flex-col gap-2">
                   {/* Alex message */}
-                  <div className="flex items-start gap-1">
-                    <div className="w-3 h-3 border border-foreground flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <span className="font-body text-[9px] text-foreground">A</span>
+                  <div className="flex items-start gap-2">
+                    <div className="w-6 h-6 rounded-full border border-border/80 bg-card flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <span className="font-body text-[10px] text-muted-foreground">A</span>
                     </div>
-                    <div className="border border-foreground p-1 max-w-[75%]">
-                      <p className="font-body text-[13px] text-foreground">{t.seeker_message}</p>
+                    <div className="rounded-2xl rounded-tl-sm border border-border/70 bg-card px-3.5 py-2.5 max-w-[78%]">
+                      <p className="font-body text-[13px] text-foreground leading-relaxed">
+                        {t.seeker_message}
+                      </p>
                     </div>
                   </div>
                   {/* Listener response */}
                   <div className="flex justify-end">
-                    <div className="bg-foreground text-background p-1 max-w-[75%]">
-                      <p className="font-body text-[13px]">{renderFormatted(resp.response)}</p>
+                    <div className="rounded-2xl rounded-tr-sm bg-primary text-primary-foreground px-3.5 py-2.5 max-w-[78%]">
+                      <p className="font-body text-[13px] leading-relaxed">
+                        {renderFormatted(resp.response)}
+                      </p>
                     </div>
                   </div>
-                  {/* Feedback — skip for latest turn since it's shown below via currentFeedback */}
                   {!isLatest && (
-                    <div className={`p-1 font-body text-[11px] ${resp.correct ? "border border-foreground text-foreground" : "bg-foreground text-background"}`}>
-                      {resp.correct ? "●" : "✕"} {resp.feedback}
+                    <div
+                      className={`rounded-xl border px-3 py-2 font-body text-[11px] flex items-start gap-2 ${
+                        resp.correct
+                          ? "border-primary/25 bg-primary/10 text-foreground"
+                          : "border-destructive/30 bg-destructive/10 text-foreground"
+                      }`}
+                    >
+                      {resp.correct ? (
+                        <Check size={13} strokeWidth={1.8} className="text-primary shrink-0 mt-0.5" />
+                      ) : (
+                        <X size={13} strokeWidth={1.8} className="text-destructive shrink-0 mt-0.5" />
+                      )}
+                      <span className="leading-relaxed">{resp.feedback}</span>
                     </div>
                   )}
                 </div>
@@ -400,85 +462,117 @@ const Simulation = ({ onComplete }: SimulationProps) => {
 
             {/* Current turn - Alex's message */}
             {phase === "active" && (
-              <div className="flex items-start gap-1">
-                <div className="w-3 h-3 border border-foreground flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <span className="font-body text-[9px] text-foreground">A</span>
+              <div className="flex items-start gap-2">
+                <div className="w-6 h-6 rounded-full border border-border/80 bg-card flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <span className="font-body text-[10px] text-muted-foreground">A</span>
                 </div>
-                <div className="border border-foreground p-1 max-w-[75%]">
-                  <p className="font-body text-[13px] text-foreground">{turn.seeker_message}</p>
+                <div className="rounded-2xl rounded-tl-sm border border-border/70 bg-card px-3.5 py-2.5 max-w-[78%]">
+                  <p className="font-body text-[13px] text-foreground leading-relaxed">
+                    {turn.seeker_message}
+                  </p>
                 </div>
               </div>
             )}
 
             {/* Current feedback after correct response */}
             {phase === "showing-feedback" && currentFeedback && (
-              <div className="p-1 border border-foreground font-body text-[11px] text-foreground">
-                ● {currentFeedback.text}
+              <div className="rounded-xl border border-primary/25 bg-primary/10 px-3.5 py-2.5 font-body text-[12px] text-foreground flex items-start gap-2">
+                <Check size={14} strokeWidth={1.8} className="text-primary shrink-0 mt-0.5" />
+                <span className="leading-relaxed">{currentFeedback.text}</span>
               </div>
             )}
 
             {error && phase === "active" && (
-              <p className="font-body text-[11px] text-foreground">⚠ {error}</p>
+              <p className="font-body text-[11px] text-destructive flex items-center gap-1.5">
+                <AlertTriangle size={12} /> {error}
+              </p>
             )}
           </div>
 
           {/* Input area */}
-          <div className="border-t border-foreground flex-shrink-0">
+          <div className="border-t border-border/70 bg-card/70 flex-shrink-0">
             {phase === "showing-feedback" ? (
-              <div className="px-3 py-2">
+              <div className="px-4 py-3">
                 <button
+                  type="button"
                   onClick={advanceTurn}
-                  className="w-full border border-foreground bg-foreground text-background py-1 font-body text-[13px] uppercase tracking-widest echo-fade"
+                  className="w-full rounded-full border border-primary bg-primary text-primary-foreground py-2.5 font-body text-[13px] tracking-[0.04em] echo-fade"
                 >
                   {currentTurn + 1 >= turns.length ? "Complete Simulation →" : "Next Turn →"}
                 </button>
               </div>
             ) : phase === "active" && turn.response_type === "multiple_choice" && turn.options ? (
-              <div className="px-3 py-2 flex flex-col gap-0.5">
+              <div className="px-4 py-3 flex flex-col gap-2">
                 {turn.options.map((opt, i) => (
                   <button
                     key={i}
+                    type="button"
                     onClick={() => handleMCSelect(i)}
-                    className="w-full border border-foreground bg-background text-foreground p-1 font-body text-[13px] text-left echo-fade hover:bg-foreground hover:text-background"
+                    className="w-full rounded-xl border border-border/80 bg-background/80 text-foreground px-3.5 py-2.5 font-body text-[13px] text-left transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground"
                   >
-                    {String.fromCharCode(65 + i)}) {opt.text}
+                    <span className="font-medium opacity-80 mr-1.5">
+                      {String.fromCharCode(65 + i)})
+                    </span>
+                    {opt.text}
                   </button>
                 ))}
               </div>
             ) : phase === "active" && turn.response_type === "free_text" ? (
-              <div className="px-3 py-2">
-                <div className="flex items-center gap-1 mb-0.5">
-                  <button onClick={() => insertFormat("**", "**")} className="p-0.5 text-muted-foreground echo-fade" title="Bold">
+              <div className="px-4 py-3">
+                <div className="flex items-center gap-1 mb-1.5">
+                  <button
+                    type="button"
+                    onClick={() => insertFormat("**", "**")}
+                    className="rounded-md p-1 text-muted-foreground hover:text-foreground echo-fade"
+                    title="Bold"
+                    aria-label="Bold"
+                  >
                     <Bold size={14} />
                   </button>
-                  <button onClick={() => insertFormat("*", "*")} className="p-0.5 text-muted-foreground echo-fade" title="Italic">
+                  <button
+                    type="button"
+                    onClick={() => insertFormat("*", "*")}
+                    className="rounded-md p-1 text-muted-foreground hover:text-foreground echo-fade"
+                    title="Italic"
+                    aria-label="Italic"
+                  >
                     <Italic size={14} />
                   </button>
-                  <button onClick={() => insertFormat("__", "__")} className="p-0.5 text-muted-foreground echo-fade" title="Underline">
+                  <button
+                    type="button"
+                    onClick={() => insertFormat("__", "__")}
+                    className="rounded-md p-1 text-muted-foreground hover:text-foreground echo-fade"
+                    title="Underline"
+                    aria-label="Underline"
+                  >
                     <Underline size={14} />
                   </button>
                 </div>
                 <textarea
                   ref={textareaRef}
                   value={freeTextInput}
-                  onChange={e => setFreeTextInput(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleFreeTextSubmit(); }
+                  onChange={(e) => setFreeTextInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleFreeTextSubmit();
+                    }
                   }}
                   placeholder="Type your response as a Listener..."
-                  rows={5}
-                  className="w-full border border-foreground bg-background px-1 py-1 font-body text-[13px] text-foreground placeholder:text-muted-foreground outline-none resize-none"
+                  rows={4}
+                  className="w-full rounded-[10px] border border-input bg-background px-3 py-2.5 font-body text-[13px] text-foreground placeholder:text-muted-foreground outline-none resize-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/20"
                   style={{ maxHeight: "240px" }}
                 />
-                <div className="flex justify-end mt-0.5">
+                <div className="flex justify-end mt-2">
                   <button
+                    type="button"
                     onClick={handleFreeTextSubmit}
                     disabled={!freeTextInput.trim()}
-                    className={`border border-foreground bg-background text-foreground px-2 py-0.5 font-body text-[12px] uppercase tracking-widest echo-fade ${
+                    className={`rounded-full border border-primary bg-primary text-primary-foreground px-5 py-2 font-body text-[12px] tracking-[0.04em] echo-fade ${
                       !freeTextInput.trim() ? "opacity-40 cursor-not-allowed" : ""
                     }`}
                   >
-                    Send Response
+                    Send Response →
                   </button>
                 </div>
               </div>

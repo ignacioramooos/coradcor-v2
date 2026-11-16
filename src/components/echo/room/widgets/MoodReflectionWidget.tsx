@@ -75,6 +75,16 @@ const BRANCHING: Record<string, { prompt: string; options: string[] }> = {
 
 const NEED_NOW_OPTIONS = ["silence", "distraction", "sleep", "reassurance", "movement", "connection", "nothing"];
 
+const WEATHER_TO_DB_ENUM: Record<string, string> = {
+  clear: "sunny",
+  "warming up": "calm",
+  warming_up: "calm",
+  cloudy: "cloudy",
+  foggy: "foggy",
+  heavy: "rainy",
+  stormy: "stormy",
+};
+
 /* ── Widget ── */
 const MoodReflectionWidget = ({ widgetId, config }: Props) => {
   // Section 1
@@ -106,12 +116,14 @@ const MoodReflectionWidget = ({ widgetId, config }: Props) => {
       branchAnswer && `detail: ${branchAnswer}`,
     ].filter(Boolean).join("; ");
 
+    const dbWeather = weather ? (WEATHER_TO_DB_ENUM[weather] ?? weather.replace(" ", "_")) : null;
+
     await supabase.from("mood_logs").insert({
       user_id: user.id,
       primary_feeling: primaryFeeling || feeling,
       reason: reason || null,
       need_now: needNow || need,
-      emotional_weather: weather ? weather.replace(" ", "_") as any : null,
+      emotional_weather: dbWeather as any,
     } as any);
 
     const now = new Date();
@@ -132,7 +144,7 @@ const MoodReflectionWidget = ({ widgetId, config }: Props) => {
 
   if (loggedAt) {
     return (
-      <div className="h-full flex items-center justify-center p-2 animate-in fade-in duration-150">
+      <div className="h-full flex items-center justify-center p-2 echo-rise">
         <p className="font-body text-[11px] text-muted-foreground">
           Logged at {loggedAt}.
         </p>
@@ -174,10 +186,11 @@ const MoodReflectionWidget = ({ widgetId, config }: Props) => {
           {WEATHER_OPTIONS.map((w) => (
             <button
               key={w}
+              type="button"
               onClick={() => setWeather(weather === w ? null : w)}
-              className={`font-body text-[11px] transition-all duration-100 ${
+              className={`font-body text-[11px] transition-colors duration-150 ${
                 weather === w
-                  ? "text-foreground font-medium border-b border-foreground"
+                  ? "text-foreground font-medium border-b border-primary"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -190,13 +203,14 @@ const MoodReflectionWidget = ({ widgetId, config }: Props) => {
       {/* Section 3: Drill */}
       {!deeperOpen ? (
         <button
+          type="button"
           onClick={() => setDeeperOpen(true)}
           className="font-body text-[10px] text-muted-foreground hover:text-foreground transition-colors duration-150 self-start"
         >
           go deeper →
         </button>
       ) : (
-        <div className="flex flex-col gap-2 animate-in fade-in duration-150">
+        <div className="flex flex-col gap-2 echo-rise">
           <p className="font-body text-[9px] text-muted-foreground uppercase tracking-wider">Mood Drill</p>
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="font-body text-[10px] text-foreground">primary —</span>
@@ -204,7 +218,7 @@ const MoodReflectionWidget = ({ widgetId, config }: Props) => {
           </div>
 
           {branch && (
-            <div className="flex items-center gap-1.5 flex-wrap animate-in fade-in duration-150">
+            <div className="flex items-center gap-1.5 flex-wrap echo-rise">
               <span className="font-body text-[10px] text-foreground">{branch.prompt}</span>
               <InlineDropdown value={branchAnswer} options={branch.options} placeholder="select" onChange={setBranchAnswer} />
             </div>

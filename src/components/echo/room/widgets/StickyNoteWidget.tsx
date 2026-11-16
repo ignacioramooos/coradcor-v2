@@ -97,7 +97,7 @@ const StickyModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background rounded-2xl border border-border p-6 max-w-md">
+      <DialogContent className="echo-paper rounded-2xl border border-border p-6 max-w-md shadow-xl">
         {!mode ? (
           <>
             <p className="font-display italic text-[18px] text-foreground mb-4">
@@ -318,7 +318,6 @@ const QuoteView = ({ quote, attribution }: { quote: string; attribution?: string
 /* ── Main widget ── */
 const StickyNoteWidget = ({ widgetId, config, onRemove }: Props) => {
   const [editing, setEditing] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [currentConfig, setCurrentConfig] = useState(config);
 
@@ -354,22 +353,23 @@ const StickyNoteWidget = ({ widgetId, config, onRemove }: Props) => {
 
   return (
     <div
-      className="h-full flex flex-col p-3 relative"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { setHovered(false); setConfirmRemove(false); }}
+      className="group h-full flex flex-col p-3 relative"
+      onMouseLeave={() => { setConfirmRemove(false); }}
     >
-      {/* Hover actions */}
-      {hovered && !confirmRemove && (
-        <div className="absolute top-2 right-2 flex gap-2 animate-in fade-in duration-150 z-10">
+      {/* Hover/touch/keyboard actions */}
+      {!confirmRemove && (
+        <div className="absolute top-2 right-2 flex gap-1.5 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-150 z-10">
           <button
+            type="button"
             onClick={() => setEditing(true)}
-            className="font-body text-[9px] text-muted-foreground hover:text-foreground transition-colors duration-150"
+            className="rounded-full bg-background/85 px-2 py-0.5 font-body text-[9px] text-muted-foreground hover:text-foreground transition-colors duration-150"
           >
             edit
           </button>
           <button
+            type="button"
             onClick={() => setConfirmRemove(true)}
-            className="font-body text-[9px] text-muted-foreground hover:text-foreground transition-colors duration-150"
+            className="rounded-full bg-background/85 px-2 py-0.5 font-body text-[9px] text-muted-foreground hover:text-foreground transition-colors duration-150"
           >
             remove
           </button>
@@ -378,20 +378,22 @@ const StickyNoteWidget = ({ widgetId, config, onRemove }: Props) => {
 
       {/* Remove confirmation */}
       {confirmRemove && (
-        <div className="absolute inset-0 bg-background flex flex-col items-center justify-center p-4 z-10 animate-in fade-in duration-150">
+        <div className="absolute inset-0 bg-background/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 z-10 echo-scale-in">
           <p className="font-body text-[11px] text-foreground text-center mb-3">
             Remove this note?
           </p>
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             <button
+              type="button"
               onClick={handleRemove}
-              className="font-body text-[10px] text-foreground hover:underline"
+              className="rounded-full bg-primary text-primary-foreground px-3 py-1 font-body text-[10px] echo-fade"
             >
               yes, remove
             </button>
             <button
+              type="button"
               onClick={() => setConfirmRemove(false)}
-              className="font-body text-[10px] text-muted-foreground hover:text-foreground"
+              className="rounded-full border border-border/70 px-3 py-1 font-body text-[10px] text-muted-foreground hover:text-foreground echo-fade"
             >
               cancel
             </button>

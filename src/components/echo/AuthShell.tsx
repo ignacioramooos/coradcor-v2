@@ -9,8 +9,12 @@ const AuthShell = ({ children }: { children: ReactNode }) => (
       style={{ maxWidth: 420 }}
     >
       <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-border/60">
-        <Link to="/" className="no-underline echo-fade">
-          <EchoLogo />
+        <EchoLogo />
+        <Link
+          to="/"
+          className="font-body text-[11px] uppercase tracking-[0.22em] text-muted-foreground hover:text-foreground no-underline echo-fade"
+        >
+          ← Home
         </Link>
       </div>
       <div className="px-6 py-6 sm:px-7 sm:py-7">{children}</div>

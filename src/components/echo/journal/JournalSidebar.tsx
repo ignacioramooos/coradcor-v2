@@ -26,8 +26,9 @@ const JournalSidebar = ({ entries, activeId, onSelect, collapsed, onToggle }: Jo
   if (collapsed) {
     return (
       <button
+        type="button"
         onClick={onToggle}
-        className="fixed left-0 top-[65px] z-40 bg-background border-r border-muted px-2 py-3 font-body text-[11px] text-muted-foreground writing-mode-vertical hover:text-foreground transition-colors duration-150"
+        className="fixed left-0 top-[68px] z-20 echo-paper border border-l-0 border-border/70 rounded-r-xl px-2 py-3 font-body text-[11px] text-muted-foreground hover:text-foreground echo-fade"
         style={{ writingMode: "vertical-rl" }}
       >
         Journal entries ›
@@ -36,10 +37,11 @@ const JournalSidebar = ({ entries, activeId, onSelect, collapsed, onToggle }: Jo
   }
 
   return (
-    <aside className="w-[260px] shrink-0 border-r border-muted h-full overflow-y-auto bg-background">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-muted">
+    <aside className="w-full md:w-[260px] shrink-0 border-r border-border/60 h-full overflow-y-auto bg-background">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border/60">
         <p className="font-body text-[11px] text-muted-foreground">Past entries</p>
         <button
+          type="button"
           onClick={onToggle}
           className="font-body text-[11px] text-muted-foreground hover:text-foreground transition-colors duration-150"
         >

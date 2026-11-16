@@ -48,6 +48,7 @@ export type Database = {
           listener_id: string | null
           logged_at: string | null
           session_id: string | null
+          suggestion_text: string | null
         }
         Insert: {
           helpful?: boolean | null
@@ -55,6 +56,7 @@ export type Database = {
           listener_id?: string | null
           logged_at?: string | null
           session_id?: string | null
+          suggestion_text?: string | null
         }
         Update: {
           helpful?: boolean | null
@@ -62,6 +64,7 @@ export type Database = {
           listener_id?: string | null
           logged_at?: string | null
           session_id?: string | null
+          suggestion_text?: string | null
         }
         Relationships: [
           {
@@ -121,6 +124,8 @@ export type Database = {
           created_at: string | null
           duration_seconds: number | null
           id: string
+          mood_after: string | null
+          pattern: string | null
           user_id: string
         }
         Insert: {
@@ -128,6 +133,8 @@ export type Database = {
           created_at?: string | null
           duration_seconds?: number | null
           id?: string
+          mood_after?: string | null
+          pattern?: string | null
           user_id: string
         }
         Update: {
@@ -135,6 +142,8 @@ export type Database = {
           created_at?: string | null
           duration_seconds?: number | null
           id?: string
+          mood_after?: string | null
+          pattern?: string | null
           user_id?: string
         }
         Relationships: []
@@ -434,6 +443,7 @@ export type Database = {
           bot_passed: boolean | null
           created_at: string
           current_score: number | null
+          quiz_answers: Json | null
           steps_completed: string[] | null
           updated_at: string
           user_id: string
@@ -443,6 +453,7 @@ export type Database = {
           bot_passed?: boolean | null
           created_at?: string
           current_score?: number | null
+          quiz_answers?: Json | null
           steps_completed?: string[] | null
           updated_at?: string
           user_id: string
@@ -452,6 +463,7 @@ export type Database = {
           bot_passed?: boolean | null
           created_at?: string
           current_score?: number | null
+          quiz_answers?: Json | null
           steps_completed?: string[] | null
           updated_at?: string
           user_id?: string
@@ -471,9 +483,12 @@ export type Database = {
           content: string | null
           created_at: string
           id: string
+          listener_id: string | null
           mode: Database["public"]["Enums"]["journal_mode"]
           mood_after: string | null
           mood_before: string | null
+          read_at: string | null
+          shared_fragment: string | null
           updated_at: string
           user_id: string
           visibility: Database["public"]["Enums"]["journal_visibility"]
@@ -482,9 +497,12 @@ export type Database = {
           content?: string | null
           created_at?: string
           id?: string
+          listener_id?: string | null
           mode?: Database["public"]["Enums"]["journal_mode"]
           mood_after?: string | null
           mood_before?: string | null
+          read_at?: string | null
+          shared_fragment?: string | null
           updated_at?: string
           user_id: string
           visibility?: Database["public"]["Enums"]["journal_visibility"]
@@ -493,9 +511,12 @@ export type Database = {
           content?: string | null
           created_at?: string
           id?: string
+          listener_id?: string | null
           mode?: Database["public"]["Enums"]["journal_mode"]
           mood_after?: string | null
           mood_before?: string | null
+          read_at?: string | null
+          shared_fragment?: string | null
           updated_at?: string
           user_id?: string
           visibility?: Database["public"]["Enums"]["journal_visibility"]
@@ -504,7 +525,10 @@ export type Database = {
       }
       listener_profiles: {
         Row: {
+          avatar_url: string | null
           bio: string | null
+          chat_bg_intensity: number | null
+          chat_bg_url: string | null
           country: string | null
           created_at: string | null
           email: string | null
@@ -513,7 +537,9 @@ export type Database = {
           id: string
           languages: string[] | null
           last_name: string | null
+          preferred_language: string | null
           role: string | null
+          theme: string | null
           topics_avoid: string[] | null
           topics_comfortable: string[] | null
           topics_lived_experience: string[] | null
@@ -523,7 +549,10 @@ export type Database = {
           verified_agreements: boolean | null
         }
         Insert: {
+          avatar_url?: string | null
           bio?: string | null
+          chat_bg_intensity?: number | null
+          chat_bg_url?: string | null
           country?: string | null
           created_at?: string | null
           email?: string | null
@@ -532,7 +561,9 @@ export type Database = {
           id?: string
           languages?: string[] | null
           last_name?: string | null
+          preferred_language?: string | null
           role?: string | null
+          theme?: string | null
           topics_avoid?: string[] | null
           topics_comfortable?: string[] | null
           topics_lived_experience?: string[] | null
@@ -542,7 +573,10 @@ export type Database = {
           verified_agreements?: boolean | null
         }
         Update: {
+          avatar_url?: string | null
           bio?: string | null
+          chat_bg_intensity?: number | null
+          chat_bg_url?: string | null
           country?: string | null
           created_at?: string | null
           email?: string | null
@@ -551,7 +585,9 @@ export type Database = {
           id?: string
           languages?: string[] | null
           last_name?: string | null
+          preferred_language?: string | null
           role?: string | null
+          theme?: string | null
           topics_avoid?: string[] | null
           topics_comfortable?: string[] | null
           topics_lived_experience?: string[] | null
@@ -785,23 +821,35 @@ export type Database = {
       }
       seeker_profiles: {
         Row: {
+          chat_bg_intensity: number | null
+          chat_bg_url: string | null
           created_at: string | null
           email: string | null
           id: string
+          preferred_language: string | null
+          theme: string | null
           user_id: string
           username: string | null
         }
         Insert: {
+          chat_bg_intensity?: number | null
+          chat_bg_url?: string | null
           created_at?: string | null
           email?: string | null
           id?: string
+          preferred_language?: string | null
+          theme?: string | null
           user_id: string
           username?: string | null
         }
         Update: {
+          chat_bg_intensity?: number | null
+          chat_bg_url?: string | null
           created_at?: string | null
           email?: string | null
           id?: string
+          preferred_language?: string | null
+          theme?: string | null
           user_id?: string
           username?: string | null
         }
@@ -1009,9 +1057,9 @@ export type Database = {
         Row: {
           display_name: string | null
           first_referral_at: string | null
+          id: string | null
           latest_referral_at: string | null
           referral_count: number | null
-          user_id: string | null
         }
         Relationships: []
       }
@@ -1030,6 +1078,16 @@ export type Database = {
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
+      }
+      get_thank_you_wall: {
+        Args: never
+        Returns: {
+          display_name: string
+          first_referral_at: string
+          id: string
+          latest_referral_at: string
+          referral_count: number
+        }[]
       }
       is_moderator: { Args: { _user_id: string }; Returns: boolean }
       move_to_dlq: {
@@ -1052,7 +1110,13 @@ export type Database = {
       resolve_referral_code: { Args: { _code: string }; Returns: string }
     }
     Enums: {
-      counter_type: "days_since" | "days_streak" | "count_up" | "count_down"
+      counter_type:
+        | "days_since"
+        | "days_streak"
+        | "count_up"
+        | "count_down"
+        | "since"
+        | "times"
       emotional_weather:
         | "sunny"
         | "cloudy"
@@ -1061,6 +1125,9 @@ export type Database = {
         | "calm"
         | "rainy"
         | "windy"
+        | "clear"
+        | "heavy"
+        | "warming_up"
       journal_mode:
         | "free"
         | "guided"
@@ -1068,7 +1135,12 @@ export type Database = {
         | "unspeakable"
         | "one_sentence"
         | "prompted"
-      journal_visibility: "private" | "shared"
+      journal_visibility:
+        | "private"
+        | "shared"
+        | "shared_full"
+        | "shared_summary"
+        | "shared_sentence"
       session_status: "waiting" | "active" | "ended"
     }
     CompositeTypes: {
@@ -1085,12 +1157,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1114,11 +1186,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1139,11 +1211,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1164,11 +1236,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1181,11 +1253,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1197,7 +1269,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      counter_type: ["days_since", "days_streak", "count_up", "count_down"],
+      counter_type: [
+        "days_since",
+        "days_streak",
+        "count_up",
+        "count_down",
+        "since",
+        "times",
+      ],
       emotional_weather: [
         "sunny",
         "cloudy",
@@ -1206,6 +1285,9 @@ export const Constants = {
         "calm",
         "rainy",
         "windy",
+        "clear",
+        "heavy",
+        "warming_up",
       ],
       journal_mode: [
         "free",
@@ -1215,7 +1297,13 @@ export const Constants = {
         "one_sentence",
         "prompted",
       ],
-      journal_visibility: ["private", "shared"],
+      journal_visibility: [
+        "private",
+        "shared",
+        "shared_full",
+        "shared_summary",
+        "shared_sentence",
+      ],
       session_status: ["waiting", "active", "ended"],
     },
   },

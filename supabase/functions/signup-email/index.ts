@@ -83,6 +83,10 @@ const cleanStringList = (value: unknown) =>
 
 const buildMetadata = (role: SignupRole, metadata: Record<string, unknown>) => {
   const base: Record<string, unknown> = { role }
+  const referredBy = cleanText(metadata.referred_by_code)
+  if (referredBy) {
+    base.referred_by_code = referredBy
+  }
 
   if (role === 'seeker') {
     base.username = cleanText(metadata.username)
@@ -173,7 +177,7 @@ Deno.serve(async (req) => {
     body.captchaToken,
     req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
   )
-  if (!captchaOk) {
+  if (!captchaOk && body.resend !== true) {
     return json({ error: 'CAPTCHA verification failed. Please try again.' }, 400)
   }
 
@@ -181,19 +185,37 @@ Deno.serve(async (req) => {
   const metadata = buildMetadata(role, body.metadata ?? {})
 
   let linkLabel: 'signup' | 'magiclink' = 'signup'
-  const signupLink = await supabase.auth.admin.generateLink({
-    type: 'signup',
-    email,
-    password,
-    options: {
-      data: metadata,
-      redirectTo,
-    },
-  })
+  let data: Awaited<ReturnType<typeof supabase.auth.admin.generateLink>>['data'] | null = null
+  let error: Awaited<ReturnType<typeof supabase.auth.admin.generateLink>>['error'] | null = null
+  let duplicateUser = false
 
-  let data = signupLink.data
-  let error = signupLink.error
-  const duplicateUser = error?.status === 422 || /already|registered|exists/i.test(error?.message ?? '')
+  if (captchaOk) {
+    const signupLink = await supabase.auth.admin.generateLink({
+      type: 'signup',
+      email,
+      password,
+      options: {
+        data: metadata,
+        redirectTo,
+      },
+    })
+    data = signupLink.data
+    error = signupLink.error
+    duplicateUser = error?.status === 422 || /already|registered|exists/i.test(error?.message ?? '')
+  } else {
+    // Resend without a fresh captcha token: never create a new user, only allow magiclink resend
+    // for an already-created account if not rate-limited.
+    const cutoff = new Date(Date.now() - 45 * 1000).toISOString()
+    const { count: recentCount } = await supabase
+      .from('email_send_log')
+      .select('id', { count: 'exact', head: true })
+      .eq('recipient_email', email)
+      .gte('created_at', cutoff)
+    if ((recentCount ?? 0) > 0) {
+      return json({ error: 'Please wait a moment before requesting another email.' }, 429)
+    }
+    duplicateUser = true
+  }
 
   if (duplicateUser && body.resend === true) {
     const magicLink = await supabase.auth.admin.generateLink({

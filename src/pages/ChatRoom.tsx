@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeMessages, useRealtimeSession, type Message } from "@/hooks/use-realtime-chat";
@@ -27,7 +27,6 @@ const ChatRoom = () => {
   const { messages, loading: messagesLoading, appendMessage } = useRealtimeMessages(sessionId);
 
   const [userId, setUserId] = useState<string | null>(null);
-  const [userRole, setUserRole] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [showCrisisBanner, setShowCrisisBanner] = useState(false);
@@ -35,6 +34,7 @@ const ChatRoom = () => {
   const [kicked, setKicked] = useState(false);
   const [showCrisisInfo, setShowCrisisInfo] = useState(false);
   const [showSharedCard, setShowSharedCard] = useState(true);
+  const [locallyFlaggedIds, setLocallyFlaggedIds] = useState<Set<string>>(() => new Set());
 
   const isSeeker = session?.seeker_id === userId;
   const isListener = session?.listener_id === userId;
@@ -42,12 +42,14 @@ const ChatRoom = () => {
 
   useEffect(() => {
     const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { navigate("/login"); return; }
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        navigate("/login");
+        return;
+      }
       setUserId(user.id);
-      // Role determined by session participation, not metadata
-      const { data: lp } = await supabase.from("listener_profiles").select("id").eq("user_id", user.id).maybeSingle();
-      setUserRole(lp ? "listener" : "seeker");
     };
     getUser();
   }, [navigate]);
@@ -56,18 +58,14 @@ const ChatRoom = () => {
   // so the two participants don't race on writing timer_end_at.
   useEffect(() => {
     if (!session || !sessionId || !userId) return;
-    if (
-      session.status === "active" &&
-      !session.timer_end_at &&
-      session.listener_id === userId
-    ) {
+    if (session.status === "active" && !session.timer_end_at && session.listener_id === userId) {
       const endAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
       (async () => {
         try {
           // Only write if still null - defensive race guard.
           const { error } = await supabase
             .from("sessions")
-            .update({ timer_end_at: endAt } as any)
+            .update({ timer_end_at: endAt })
             .eq("id", sessionId)
             .is("timer_end_at", null);
           if (error) {
@@ -80,7 +78,7 @@ const ChatRoom = () => {
         }
       })();
     }
-  }, [session?.status, session?.timer_end_at, session?.listener_id, sessionId, userId]);
+  }, [session, sessionId, userId]);
 
   // Clean up any legacy opening-message hint. The accept_chat_request RPC
   // inserts the opening message server-side, so the client must NOT re-insert.
@@ -128,6 +126,7 @@ const ChatRoom = () => {
               session_id: sessionId,
               sender_id: userId,
               content: "[System] A user was removed for violating community guidelines.",
+              flagged: true,
             });
             await supabase.from("sessions").update({ status: "ended" as const }).eq("id", sessionId);
           } catch (err) {
@@ -139,6 +138,8 @@ const ChatRoom = () => {
       }
     }
 
+    const isMessageFlagged = Boolean(modResult.flagged || detectCrisisKeywords(content));
+
     try {
       const { data, error } = await supabase
         .from("messages")
@@ -146,6 +147,7 @@ const ChatRoom = () => {
           session_id: sessionId,
           sender_id: userId,
           content,
+          flagged: isMessageFlagged,
         })
         .select("id, session_id, sender_id, content, sent_at, flagged")
         .single();
@@ -182,14 +184,83 @@ const ChatRoom = () => {
   }, [sessionId]);
 
   const handleBlockUser = async () => {
-    toast.info("User blocked. Session flagged for admin review.");
+    if (sessionId && userId) {
+      await supabase.from("messages").insert({
+        session_id: sessionId,
+        sender_id: userId,
+        content: "[Flagged] Participant blocked user and ended session.",
+        flagged: true,
+      });
+      await supabase
+        .from("sessions")
+        .update({ flagged: true, flag_reason: "Participant blocked user" })
+        .eq("id", sessionId);
+    }
+    toast.info("User blocked. Session flagged for review.");
     await handleEndSession();
   };
 
-  const handleFlagSession = (reason: string) => {
-    toast.info(`Session flagged: ${reason}`);
-    // Future: store flags in DB
+  const handleFlagSession = async (reason: string) => {
+    if (!sessionId || !userId) return;
+
+    const latestOtherMsg = [...messages]
+      .reverse()
+      .find(
+        (m) =>
+          m.sender_id &&
+          m.sender_id !== userId &&
+          !m.content.startsWith("[System]") &&
+          !m.content.startsWith("[Flagged]")
+      );
+
+    let msgUpdateError: unknown = null;
+    if (latestOtherMsg) {
+      const { error } = await supabase
+        .from("messages")
+        .update({ flagged: true })
+        .eq("id", latestOtherMsg.id);
+      if (error) {
+        msgUpdateError = error;
+        console.error("Failed to mark message flagged:", error);
+      } else {
+        setLocallyFlaggedIds((prev) => {
+          const next = new Set(prev);
+          next.add(latestOtherMsg.id);
+          return next;
+        });
+      }
+    }
+
+    const { error: sessionError } = await supabase
+      .from("sessions")
+      .update({ flagged: true, flag_reason: reason })
+      .eq("id", sessionId);
+    if (sessionError) {
+      console.error("Failed to flag session:", sessionError);
+    }
+
+    await supabase.from("messages").insert({
+      session_id: sessionId,
+      sender_id: userId,
+      content: `[Flagged] ${reason}`,
+      flagged: true,
+    });
+
+    if (msgUpdateError && sessionError) {
+      toast.error("We couldn't save that flag right now. Please try again.");
+      return;
+    }
+
+    toast.info(`Session flagged for review: ${reason}`);
   };
+
+  const visibleMessages = useMemo(
+    () =>
+      messages.map((m) =>
+        locallyFlaggedIds.has(m.id) ? { ...m, flagged: true } : m
+      ),
+    [messages, locallyFlaggedIds]
+  );
 
   const isWaiting = session?.status === "waiting";
   const isEnded = session?.status === "ended";
@@ -197,15 +268,26 @@ const ChatRoom = () => {
   if (sessionLoading || messagesLoading || !userId) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="font-body text-[13px] text-muted-foreground">Loading...</p>
+        <p className="font-body text-[13px] text-muted-foreground">Loading…</p>
       </div>
     );
   }
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="font-body text-[13px] text-foreground">Session not found.</p>
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="echo-paper rounded-2xl border border-border/80 p-6 text-center max-w-sm shadow-sm">
+          <p className="font-display italic text-[24px] text-foreground">Session not found.</p>
+          <EchoButton
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-4"
+            onClick={() => navigate("/dashboard")}
+          >
+            Return to Dashboard
+          </EchoButton>
+        </div>
       </div>
     );
   }
@@ -213,12 +295,18 @@ const ChatRoom = () => {
   if (kicked) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <div className="text-center max-w-md">
-          <p className="font-display text-[28px] text-foreground">Session Ended</p>
-          <p className="font-body text-[13px] text-muted-foreground mt-2">
+        <div className="echo-paper rounded-2xl border border-border/80 p-6 sm:p-8 text-center max-w-md shadow-sm">
+          <p className="font-display italic text-[28px] text-foreground">Session Ended</p>
+          <p className="font-body text-[13px] text-muted-foreground mt-2 leading-relaxed">
             You've been removed from this room for violating community guidelines.
           </p>
-          <EchoButton variant="outline" size="sm" className="mt-4" onClick={() => navigate("/")}>
+          <EchoButton
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-5"
+            onClick={() => navigate("/")}
+          >
             Return Home
           </EchoButton>
         </div>
@@ -265,6 +353,7 @@ const ChatRoom = () => {
           extendVotes={session.extend_votes ?? []}
           userId={userId}
           onTimeUp={handleTimeUp}
+          isFocusMode={isFocusMode}
         />
       )}
 
@@ -286,7 +375,7 @@ const ChatRoom = () => {
         {/* Messages container - single scroll surface lives inside ChatMessages */}
         <div className="flex-1 min-w-0 flex flex-col min-h-0">
           <ChatMessages
-            messages={messages}
+            messages={visibleMessages}
             userId={userId}
             isWaiting={isWaiting}
             isFocusMode={isFocusMode}
@@ -296,7 +385,8 @@ const ChatRoom = () => {
         {/* Listener-only advisor panel */}
         {isListener && !isWaiting && session.listener_id && (
           <EchoAdvisor
-            messages={messages}
+            sessionId={sessionId}
+            messages={visibleMessages}
             listenerId={session.listener_id}
             seekerId={session.seeker_id}
           />
@@ -305,29 +395,6 @@ const ChatRoom = () => {
 
       {/* Crisis banner */}
       {showCrisisBanner && <CrisisBanner />}
-
-      {/* Waiting state - role-specific */}
-      {isWaiting && (
-        <div className="flex-1 flex items-center justify-center px-4">
-          {isSeeker ? (
-            <div className="text-center">
-              <p className="font-display text-[24px] text-foreground">Waiting for a Listener...</p>
-              <p className="font-body text-[13px] text-muted-foreground mt-2">
-                A trained Listener will accept your session shortly. You'll be connected automatically.
-              </p>
-            </div>
-          ) : isListener ? (
-            <div className="text-center">
-              <p className="font-display text-[20px] text-foreground">Connecting...</p>
-              <p className="font-body text-[13px] text-muted-foreground mt-1">
-                Setting up the session. You'll be connected in a moment.
-              </p>
-            </div>
-          ) : (
-            <p className="font-body text-[13px] text-muted-foreground">Loading session...</p>
-          )}
-        </div>
-      )}
 
       {/* Input area */}
       {!isWaiting ? (
@@ -339,9 +406,9 @@ const ChatRoom = () => {
           isFocusMode={isFocusMode}
         />
       ) : isListener ? (
-        <div className="border-t border-border px-3 py-3">
+        <div className="border-t border-border px-3 py-3 bg-background/80">
           <p className="font-body text-[12px] text-muted-foreground text-center">
-            Establishing connection...
+            Establishing connection…
           </p>
         </div>
       ) : null}

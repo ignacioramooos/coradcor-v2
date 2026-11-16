@@ -18,7 +18,10 @@ const BreatheCircle = ({ phase, phaseRemaining, running, size = "full" }: Breath
         className="absolute inset-0 rounded-full border border-foreground"
         style={{
           transform: reducedMotion || !running ? "scale(0.84)" : `scale(${phase.scale})`,
-          transition: reducedMotion ? "none" : `transform ${phase.seconds * 1000}ms linear`,
+          opacity: reducedMotion || !running ? 0.78 : phase.scale > 1 ? 1 : 0.88,
+          transition: reducedMotion
+            ? "opacity 200ms ease"
+            : `transform ${phase.seconds * 1000}ms var(--ease-in-out), opacity ${phase.seconds * 1000}ms var(--ease-in-out)`,
         }}
       />
       <div className="relative z-10 text-center">
@@ -26,7 +29,7 @@ const BreatheCircle = ({ phase, phaseRemaining, running, size = "full" }: Breath
           {phase.label}
         </p>
         {reducedMotion && running && (
-          <p className="font-body text-[11px] text-muted-foreground mt-2">{phaseRemaining}</p>
+          <p className="font-body text-[11px] tabular-nums text-muted-foreground mt-2">{phaseRemaining}</p>
         )}
       </div>
     </div>

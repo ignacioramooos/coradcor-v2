@@ -1,12 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { MoreVertical } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface WallEntry {
-  user_id: string;
-  display_name: string;
-  referral_count: number;
-  first_referral_at: string;
+  id: string | null;
+  display_name: string | null;
+  referral_count: number | null;
+  first_referral_at: string | null;
 }
 
 const ThankYou = () => {
@@ -18,7 +25,7 @@ const ThankYou = () => {
     (async () => {
       const { data, error } = await supabase
         .from("thank_you_wall")
-        .select("user_id, display_name, referral_count, first_referral_at")
+        .select("id, display_name, referral_count, first_referral_at")
         .order("first_referral_at", { ascending: true });
       if (cancelled) return;
       if (!error && data) setEntries(data as WallEntry[]);
@@ -28,25 +35,84 @@ const ThankYou = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-[820px] items-center justify-between px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[860px] items-center justify-between px-4 py-3 sm:px-6">
           <Link
             to="/"
             className="font-display text-[24px] italic text-foreground no-underline echo-fade"
           >
             <span className="mr-1">●</span>Cor ad Cor
           </Link>
-          <Link
-            to="/"
-            className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade"
-          >
-            Home
-          </Link>
+          <nav className="hidden items-center gap-5 sm:flex">
+            <Link
+              to="/why"
+              className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade"
+            >
+              Why
+            </Link>
+            <Link
+              to="/about"
+              className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade"
+            >
+              About
+            </Link>
+            <Link
+              to="/recursos"
+              className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade"
+            >
+              Recursos
+            </Link>
+            <Link
+              to="/"
+              className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade"
+            >
+              Home
+            </Link>
+          </nav>
+          <div className="flex items-center gap-3 sm:hidden">
+            <Link
+              to="/"
+              className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade"
+            >
+              Home
+            </Link>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="rounded-full border border-border/70 p-2 echo-fade"
+                  aria-label="More options"
+                >
+                  <MoreVertical size={16} strokeWidth={1.5} className="text-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="echo-paper min-w-[180px] rounded-[16px] border border-border/70 p-1"
+              >
+                <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+                  <Link to="/why">Why we exist</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+                  <Link to="/about">About Cor ad Cor</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+                  <Link to="/recursos">Recursos</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+                  <Link to="/signup/listener">Become a Listener</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+                  <Link to="/login">Login</Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[820px] px-4 py-16 sm:px-6 sm:py-24">
+      <main className="mx-auto flex-1 w-full max-w-[860px] px-4 py-16 sm:px-6 sm:py-24">
         <p className="text-center font-body text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
           Thank you wall
         </p>
@@ -60,31 +126,72 @@ const ThankYou = () => {
 
         <div className="mt-14">
           {loading ? (
-            <p className="text-center font-body text-[13px] text-muted-foreground">Loading…</p>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              {[120, 148, 108, 136, 118].map((w, i) => (
+                <div
+                  key={i}
+                  style={{ width: w }}
+                  className="echo-paper h-10 rounded-full border border-border/60 echo-shimmer"
+                />
+              ))}
+            </div>
           ) : entries.length === 0 ? (
-            <div className="mx-auto max-w-[420px] rounded-[var(--radius)] border border-border/70 bg-card/50 px-6 py-10 text-center">
+            <div className="echo-paper mx-auto max-w-[440px] rounded-[var(--radius)] border border-border/70 px-6 py-10 text-center">
               <p className="font-display text-[22px] italic text-foreground">
                 The wall is quiet — for now.
               </p>
               <p className="mt-3 font-body text-[12px] leading-6 text-muted-foreground">
                 Be the first to bring five hearts.
               </p>
+              <div className="mt-5">
+                <Link
+                  to="/invite"
+                  className="inline-block rounded-full border border-border/80 bg-background/70 px-5 py-2 font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade"
+                >
+                  Get your invite link →
+                </Link>
+              </div>
             </div>
           ) : (
-            <ul className="flex flex-wrap justify-center gap-2">
-              {entries.map((e) => (
-                <li
-                  key={e.user_id}
-                  className="rounded-full border border-border/70 bg-card/60 px-4 py-2 font-display text-[16px] italic text-foreground"
-                  title={`${e.referral_count} invited`}
+            <>
+              <ul className="flex flex-wrap justify-center gap-2.5">
+                {entries.map((e, idx) => (
+                  <li
+                    key={e.id ?? `${e.display_name ?? "friend"}-${e.first_referral_at ?? idx}-${idx}`}
+                    style={{ animationDelay: `${Math.min(idx, 12) * 35}ms` }}
+                    className="echo-paper echo-rise rounded-full border border-border/70 px-4 py-2 font-display text-[17px] italic text-foreground"
+                    title={`${e.referral_count ?? 5} invited`}
+                  >
+                    {e.display_name || "Anonymous friend"}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-10 text-center">
+                <Link
+                  to="/invite"
+                  className="inline-block rounded-full border border-border/80 bg-background/70 px-5 py-2 font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade"
                 >
-                  {e.display_name}
-                </li>
-              ))}
-            </ul>
+                  Invite five hearts →
+                </Link>
+              </div>
+            </>
           )}
         </div>
       </main>
+
+      <footer className="border-t border-border/70 pb-10 pt-8">
+        <div className="mx-auto flex w-full max-w-[860px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
+          <p className="font-display text-[18px] italic text-foreground">Cor ad Cor</p>
+          <nav className="flex flex-wrap gap-4">
+            <Link to="/" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Home</Link>
+            <Link to="/about" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">About</Link>
+            <Link to="/why" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Why</Link>
+            <Link to="/recursos" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Recursos</Link>
+            <Link to="/privacy" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Privacy</Link>
+            <Link to="/terms" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Terms</Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 };

@@ -37,7 +37,7 @@ const OneThingHelpedWidget = ({ widgetId, config }: Props) => {
 
   if (saved) {
     return (
-      <div className="h-full flex flex-col p-3 animate-in fade-in duration-150">
+      <div className="h-full flex flex-col p-3 echo-rise">
         <p className="font-body text-[9px] text-muted-foreground uppercase tracking-wider mb-3">
           One Thing That Helped
         </p>

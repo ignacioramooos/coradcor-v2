@@ -7,14 +7,15 @@ interface ModeSelectorProps {
 
 const ModeSelector = ({ active, onChange }: ModeSelectorProps) => {
   return (
-    <div className="flex gap-0 overflow-x-auto border-b border-muted scrollbar-hide">
+    <div className="flex gap-1 overflow-x-auto border-b border-border/60 scrollbar-hide">
       {JOURNAL_MODES.map((m) => (
         <button
           key={m.id}
+          type="button"
           onClick={() => onChange(m.id)}
-          className={`font-body text-[12px] px-4 py-2.5 whitespace-nowrap transition-opacity duration-150 border-b-[1.5px] -mb-px ${
+          className={`font-body text-[12px] px-3.5 py-2.5 whitespace-nowrap transition-colors duration-150 border-b-2 -mb-px ${
             active === m.id
-              ? "border-foreground text-foreground"
+              ? "border-primary text-foreground font-medium"
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >

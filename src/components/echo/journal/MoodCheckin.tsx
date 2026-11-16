@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { MOOD_OPTIONS } from "./journalData";
 
 interface MoodCheckinProps {
@@ -7,24 +8,33 @@ interface MoodCheckinProps {
 }
 
 const MoodCheckin = ({ label, value, onChange }: MoodCheckinProps) => (
-  <div className="flex items-center gap-3">
-    <p className="font-display italic text-[14px] text-foreground whitespace-nowrap">
+  <div className="flex flex-wrap items-center gap-3">
+    <p className="font-display italic text-[16px] text-foreground whitespace-nowrap">
       {label}
     </p>
-    <select
-      value={value || ""}
-      onChange={(e) => onChange(e.target.value)}
-      className="font-body text-[12px] text-foreground bg-transparent border-b border-muted focus:outline-none py-1 px-0 appearance-none cursor-pointer min-w-[120px]"
-    >
-      <option value="" disabled>
-        —
-      </option>
-      {MOOD_OPTIONS.map((m) => (
-        <option key={m} value={m}>
-          {m}
+    <div className="relative inline-flex items-center">
+      <select
+        value={value || ""}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={label}
+        className="font-body text-[12px] text-foreground bg-background/70 border border-border/70 rounded-full focus:outline-none focus:border-primary/60 py-1 pl-3.5 pr-8 appearance-none cursor-pointer min-w-[132px] transition-colors"
+      >
+        <option value="" disabled>
+          choose mood
         </option>
-      ))}
-    </select>
+        {MOOD_OPTIONS.map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        size={13}
+        strokeWidth={1.6}
+        aria-hidden="true"
+        className="pointer-events-none absolute right-2.5 text-muted-foreground"
+      />
+    </div>
   </div>
 );
 

@@ -13,13 +13,15 @@ const Header = () => (
       <Link to="/" className="font-display text-[24px] italic text-foreground no-underline echo-fade">
         <span className="mr-1">●</span>Cor ad Cor
       </Link>
-      <nav className="hidden items-center gap-6 md:flex">
+      <nav className="hidden items-center gap-5 md:flex">
+        <Link to="/recursos" className="font-body text-[11px] uppercase tracking-[0.24em] text-muted-foreground hover:text-foreground no-underline echo-fade">← Recursos</Link>
         <Link to="/why" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">Why</Link>
         <Link to="/about" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">About</Link>
+        <Link to="/thanks" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">Thanks</Link>
         <Link to="/login" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">Login</Link>
       </nav>
       <div className="flex items-center gap-3 md:hidden">
-        <Link to="/login" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">Login</Link>
+        <Link to="/recursos" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">← Recursos</Link>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="rounded-full border border-border/70 p-2 echo-fade" aria-label="More options">
@@ -27,8 +29,11 @@ const Header = () => (
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="echo-paper min-w-[180px] rounded-[16px] border border-border/70 p-1">
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] cursor-pointer"><Link to="/recursos">Recursos</Link></DropdownMenuItem>
             <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] cursor-pointer"><Link to="/why">Why we exist</Link></DropdownMenuItem>
             <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] cursor-pointer"><Link to="/about">About Cor ad Cor</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] cursor-pointer"><Link to="/thanks">Thank you wall</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] cursor-pointer"><Link to="/login">Login</Link></DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -49,7 +54,7 @@ const CrisisBanner = () => (
         </p>
         <p className="mt-2 font-body text-[13px] leading-6 text-foreground">
           <strong>Línea Vida — Prevención del suicidio (24 hs, gratuita):</strong>{" "}
-          <a href="tel:080000767" className="underline underline-offset-4">0800 0767</a>{" "}·{" "}
+          <a href="tel:08000767" className="underline underline-offset-4">0800 0767</a>{" "}·{" "}
           <a href="tel:*0767" className="underline underline-offset-4">*0767</a> desde celular.
         </p>
         <p className="mt-1 font-body text-[12px] leading-6 text-muted-foreground">
@@ -389,16 +394,36 @@ const Report2026 = () => {
             salud mental. Si vos o alguien que conocés está en riesgo inmediato,
             comunicate ya con la Línea Vida (0800 0767 / *0767) o con el 911.
           </p>
-          <div className="mt-8">
+          <div className="mt-8 flex flex-wrap items-center gap-6">
             <Link
-              to="/"
+              to="/recursos"
               className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade"
             >
-              ← Volver al inicio
+              ← Volver a Recursos
+            </Link>
+            <Link
+              to="/"
+              className="font-body text-[11px] uppercase tracking-[0.24em] text-muted-foreground hover:text-foreground no-underline echo-fade"
+            >
+              Ir al inicio
             </Link>
           </div>
         </section>
       </main>
+      <footer className="border-t border-border/70 pb-10 pt-8">
+        <div className="mx-auto flex w-full max-w-[860px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
+          <p className="font-display text-[18px] italic text-foreground">Cor ad Cor</p>
+          <nav className="flex flex-wrap gap-4">
+            <Link to="/" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Home</Link>
+            <Link to="/recursos" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Recursos</Link>
+            <Link to="/about" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">About</Link>
+            <Link to="/why" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Why</Link>
+            <Link to="/thanks" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Thanks</Link>
+            <Link to="/privacy" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Privacy</Link>
+            <Link to="/terms" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Terms</Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 };

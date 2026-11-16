@@ -84,6 +84,7 @@ const Login = () => {
             label={t("auth.email")}
             type="email"
             placeholder="you@email.com"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -97,6 +98,7 @@ const Login = () => {
               <input
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -106,7 +108,7 @@ const Login = () => {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground echo-fade"
-                tabIndex={-1}
+                aria-pressed={showPassword}
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? (
@@ -119,10 +121,10 @@ const Login = () => {
           </div>
 
           {error && (
-            <p className="font-body text-[11px] text-destructive">⚠ {error}</p>
+            <p role="alert" className="font-body text-[11px] text-destructive">⚠ {error}</p>
           )}
 
-          <EchoButton type="submit" variant="solid" size="lg" className="mt-1">
+          <EchoButton type="submit" variant="solid" size="lg" disabled={loading} className="mt-1">
             {loading ? t("auth.loggingIn") : t("auth.loginButton")}
           </EchoButton>
 
@@ -134,16 +136,16 @@ const Login = () => {
 
           <GoogleSignInButton />
 
-          <div className="mt-3 flex flex-col items-center gap-1 border-t border-border/40 pt-4">
+          <div className="mt-3 flex flex-col items-center gap-1.5 border-t border-border/40 pt-4">
             <p className="font-body text-[11px] text-muted-foreground">
               Need support?{" "}
-              <Link to="/signup/seeker" className="text-foreground underline-offset-2 hover:underline echo-fade">
+              <Link to="/signup/seeker" className="text-foreground underline underline-offset-2 hover:text-primary echo-fade">
                 Create Seeker account
               </Link>
             </p>
             <p className="font-body text-[11px] text-muted-foreground">
               Want to listen?{" "}
-              <Link to="/signup/listener" className="text-foreground underline-offset-2 hover:underline echo-fade">
+              <Link to="/signup/listener" className="text-foreground underline underline-offset-2 hover:text-primary echo-fade">
                 Become a Listener
               </Link>
             </p>

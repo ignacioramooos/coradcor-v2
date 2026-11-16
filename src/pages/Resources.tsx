@@ -13,10 +13,13 @@ const Header = () => (
       <Link to="/" className="font-display text-[24px] italic text-foreground no-underline echo-fade">
         <span className="mr-1">●</span>Cor ad Cor
       </Link>
-      <nav className="hidden items-center gap-6 md:flex">
+      <nav className="hidden items-center gap-5 md:flex">
         <Link to="/why" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">Why</Link>
         <Link to="/about" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">About</Link>
-        <Link to="/" className="font-body text-[11px] uppercase tracking-[0.24em] text-muted-foreground no-underline echo-fade">← Volver</Link>
+        <Link to="/recursos" className="font-body text-[11px] uppercase tracking-[0.24em] text-primary underline underline-offset-4 echo-fade">Recursos</Link>
+        <Link to="/thanks" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">Thanks</Link>
+        <Link to="/signup/listener" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">Listen</Link>
+        <Link to="/login" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">Login</Link>
       </nav>
       <div className="flex items-center gap-3 md:hidden">
         <Link to="/" className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground no-underline echo-fade">← Volver</Link>
@@ -29,6 +32,9 @@ const Header = () => (
           <DropdownMenuContent align="end" className="echo-paper min-w-[180px] rounded-[16px] border border-border/70 p-1">
             <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] cursor-pointer"><Link to="/why">Why we exist</Link></DropdownMenuItem>
             <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] cursor-pointer"><Link to="/about">About Cor ad Cor</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] cursor-pointer"><Link to="/thanks">Thank you wall</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] cursor-pointer"><Link to="/signup/listener">Become a Listener</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] cursor-pointer"><Link to="/login">Login</Link></DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -41,7 +47,7 @@ const helpLines = [
     name: "Línea Vida — Prevención del suicidio",
     detail: "24 hs · gratuita · Uruguay",
     numbers: [
-      { label: "0800 0767", href: "tel:080000767" },
+      { label: "0800 0767", href: "tel:08000767" },
       { label: "*0767 (celular)", href: "tel:*0767" },
     ],
   },
@@ -51,8 +57,13 @@ const helpLines = [
     numbers: [{ label: "0800 1920", href: "tel:08001920" }],
   },
   {
+    name: "Contás Conmigo — Jóvenes",
+    detail: "Intendencia de Montevideo · WhatsApp",
+    numbers: [{ label: "099 019 500", href: "https://wa.me/59899019500" }],
+  },
+  {
     name: "Emergencias",
-    detail: "Uruguay",
+    detail: "24 hs · Uruguay",
     numbers: [
       { label: "911", href: "tel:911" },
       { label: "105", href: "tel:105" },
@@ -81,6 +92,7 @@ const Footer = () => (
     <div className="mx-auto flex w-full max-w-[860px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
       <p className="font-display text-[18px] italic text-foreground">Cor ad Cor</p>
       <nav className="flex flex-wrap gap-4">
+        <Link to="/" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Home</Link>
         <Link to="/about" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">About</Link>
         <Link to="/why" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Why</Link>
         <Link to="/thanks" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground no-underline echo-fade">Thanks</Link>
@@ -116,10 +128,11 @@ const Resources = () => {
             </h2>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {helpLines.map((line) => (
+            {helpLines.map((line, idx) => (
               <article
                 key={line.name}
-                className="echo-paper rounded-[var(--radius)] border border-destructive/25 bg-destructive/[0.03] px-5 py-4"
+                style={{ "--stagger": `${idx * 45}ms` } as React.CSSProperties}
+                className="echo-paper echo-rise rounded-[var(--radius)] border border-destructive/25 bg-destructive/[0.03] px-5 py-4"
               >
                 <p className="font-body text-[13px] leading-6 text-foreground">
                   <strong>{line.name}</strong>
@@ -127,12 +140,12 @@ const Resources = () => {
                 <p className="mt-1 font-body text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                   {line.detail}
                 </p>
-                <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-body text-[13px] leading-6 text-foreground">
+                <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 font-body text-[13px] leading-6 text-foreground tabular-nums">
                   {line.numbers.map((n) => (
                     <a
                       key={n.label}
                       href={n.href}
-                      className="underline underline-offset-4 decoration-destructive/40 hover:decoration-destructive"
+                      className="inline-flex items-center py-1 underline underline-offset-4 decoration-destructive/40 hover:decoration-destructive echo-fade"
                     >
                       {n.label}
                     </a>
@@ -172,7 +185,7 @@ const Resources = () => {
                 <ArrowUpRight
                   size={18}
                   strokeWidth={1.5}
-                  className="mt-1 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  className="mt-1 shrink-0 text-muted-foreground transition-transform duration-150 ease-echo-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:transform-none"
                 />
               </Link>
             ))}

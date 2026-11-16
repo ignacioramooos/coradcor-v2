@@ -11,66 +11,98 @@ import {
 
 /* ── Header (mirrors Index for consistency) ── */
 const Header = () => (
-  <header className="fixed top-0 left-0 right-0 z-10 border-b border-foreground bg-background">
-    <div className="mx-auto flex w-full max-w-echo items-center justify-between px-2 py-1">
+  <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur">
+    <div className="mx-auto flex w-full max-w-[860px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
       <Link
         to="/"
-        className="font-display italic text-[20px] sm:text-[24px] text-foreground select-none no-underline"
+        className="font-display italic text-[24px] text-foreground select-none no-underline echo-fade"
       >
-        <span className="mr-0.5">●</span> Cor ad Cor
+        <span className="mr-1">●</span>Cor ad Cor
       </Link>
-      <nav className="flex items-center gap-2">
+      <nav className="hidden items-center gap-5 md:flex">
         <Link
           to="/why"
-          className="font-body text-[11px] sm:text-[12px] uppercase tracking-widest text-foreground echo-fade no-underline"
+          className="font-body text-[11px] uppercase tracking-[0.24em] text-primary underline underline-offset-4 echo-fade"
         >
           Why
         </Link>
         <Link
           to="/about"
-          className="font-body text-[11px] sm:text-[12px] uppercase tracking-widest text-foreground echo-fade no-underline"
+          className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground echo-fade no-underline"
         >
           About
         </Link>
         <Link
+          to="/recursos"
+          className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground echo-fade no-underline"
+        >
+          Recursos
+        </Link>
+        <Link
+          to="/thanks"
+          className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground echo-fade no-underline"
+        >
+          Thanks
+        </Link>
+        <Link
+          to="/signup/listener"
+          className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground echo-fade no-underline"
+        >
+          Listen
+        </Link>
+        <Link
           to="/login"
-          className="font-body text-[11px] sm:text-[12px] uppercase tracking-widest text-foreground echo-fade no-underline"
+          className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground echo-fade no-underline"
+        >
+          Login
+        </Link>
+      </nav>
+      <div className="flex items-center gap-3 md:hidden">
+        <Link
+          to="/login"
+          className="font-body text-[11px] uppercase tracking-[0.24em] text-foreground echo-fade no-underline"
         >
           Login
         </Link>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="echo-fade outline-none" aria-label="More options">
-              <MoreVertical size={18} strokeWidth={1.5} className="text-foreground" />
+            <button className="rounded-full border border-border/70 p-2 echo-fade" aria-label="More options">
+              <MoreVertical size={16} strokeWidth={1.5} className="text-foreground" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            className="border border-foreground bg-background rounded-none min-w-[180px]"
+            className="echo-paper min-w-[180px] rounded-[16px] border border-border/70 p-1"
           >
-            <DropdownMenuItem asChild className="font-body text-[12px] text-foreground cursor-pointer rounded-none">
-              <Link to="/about">About</Link>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+              <Link to="/about">About Cor ad Cor</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild className="font-body text-[12px] text-foreground cursor-pointer rounded-none">
-              <Link to="/why">Why we exist</Link>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+              <Link to="/recursos">Recursos</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+              <Link to="/thanks">Thank you wall</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-[10px] font-body text-[12px] text-foreground cursor-pointer">
+              <Link to="/signup/listener">Become a Listener</Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </nav>
+      </div>
     </div>
   </header>
 );
 
 /* ── Hero ── */
 const Hero = () => (
-  <section className="px-2 pt-16 md:pt-24 pb-10 md:pb-16">
-    <p className="font-body text-[10px] text-muted-foreground uppercase tracking-[0.25em] mb-4">
+  <section className="pb-10 pt-12 md:pb-16 md:pt-16">
+    <p className="font-body text-[11px] text-muted-foreground uppercase tracking-[0.28em] mb-4">
       Why Cor ad Cor exists
     </p>
-    <h1 className="font-display italic text-[40px] sm:text-[56px] md:text-[72px] leading-[1.05] text-foreground max-w-[760px] break-words">
+    <h1 className="font-display italic text-[40px] sm:text-[54px] md:text-[64px] leading-[1.05] text-foreground max-w-[760px] break-words">
       The world has more noise than ever, and fewer people who listen.
     </h1>
-    <p className="mt-6 font-body text-[13px] sm:text-[14px] text-muted-foreground max-w-[620px] leading-relaxed">
+    <p className="mt-6 font-body text-[13px] sm:text-[14px] text-muted-foreground max-w-[620px] leading-7">
       We built Cor ad Cor as a response to a quiet, global crisis — one that
       rarely makes headlines, but shapes how millions of people live, work,
       sleep, and feel each day.
@@ -80,22 +112,22 @@ const Hero = () => (
 
 /* ── Stat row ── */
 const Stat = ({ value, label }: { value: string; label: string }) => (
-  <div className="p-4 border border-muted">
-    <p className="font-display italic text-[36px] sm:text-[44px] text-foreground leading-none">
+  <div className="echo-paper rounded-[var(--radius)] border border-border/70 p-5">
+    <p className="font-display italic text-[36px] sm:text-[42px] text-foreground leading-none tabular-nums">
       {value}
     </p>
-    <p className="font-body text-[11px] sm:text-[12px] text-muted-foreground mt-2 leading-snug">
+    <p className="font-body text-[12px] text-muted-foreground mt-2.5 leading-6">
       {label}
     </p>
   </div>
 );
 
 const StatsSection = () => (
-  <section className="py-10 md:py-16 border-t border-muted">
-    <p className="font-body text-[10px] text-muted-foreground uppercase tracking-[0.2em] mb-6">
+  <section className="py-10 md:py-14 border-t border-border/70">
+    <p className="font-body text-[11px] text-muted-foreground uppercase tracking-[0.24em] mb-6">
       The scale of it
     </p>
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-px">
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
       <Stat value="1 in 2" label="adults report experiencing loneliness" />
       <Stat value="+26%" label="higher risk of premature death from chronic loneliness" />
       <Stat value="+50%" label="higher risk of dementia in isolated older adults" />
@@ -117,14 +149,14 @@ const Block = ({
   title: string;
   children: React.ReactNode;
 }) => (
-  <section className="py-10 md:py-16 border-t border-muted">
-    <p className="font-body text-[10px] text-muted-foreground uppercase tracking-[0.2em] mb-3">
+  <section className="py-10 md:py-14 border-t border-border/70">
+    <p className="font-body text-[11px] text-muted-foreground uppercase tracking-[0.24em] mb-3">
       {kicker}
     </p>
-    <h2 className="font-display italic text-[26px] sm:text-[32px] text-foreground mb-4 max-w-[680px] leading-tight">
+    <h2 className="font-display italic text-[28px] sm:text-[34px] text-foreground mb-4 max-w-[680px] leading-[1.15]">
       {title}
     </h2>
-    <div className="font-body text-[13px] sm:text-[14px] text-foreground/90 leading-relaxed max-w-[640px] flex flex-col gap-4">
+    <div className="font-body text-[13px] sm:text-[14px] text-foreground/90 leading-7 max-w-[640px] flex flex-col gap-4">
       {children}
     </div>
   </section>
@@ -134,16 +166,26 @@ const Block = ({
 const FinalCTA = () => {
   const navigate = useNavigate();
   return (
-    <section className="py-10 md:py-20 border-t border-muted text-center">
-      <p className="font-display italic text-[18px] sm:text-[22px] text-foreground mb-8 px-2 max-w-[560px] mx-auto leading-snug">
+    <section className="py-14 md:py-20 border-t border-border/70 text-center">
+      <p className="font-display italic text-[22px] sm:text-[28px] text-foreground mb-8 px-2 max-w-[560px] mx-auto leading-snug">
         Cor ad Cor is a quiet answer to a loud problem:
         <br className="hidden sm:block" /> a place to be heard, by a real human.
       </p>
-      <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 justify-center px-2 sm:px-0">
-        <EchoButton variant="solid" size="md" onClick={() => navigate("/signup/seeker")} className="w-full sm:w-auto">
+      <div className="flex flex-col sm:flex-row gap-3 justify-center px-2 sm:px-0">
+        <EchoButton
+          variant="solid"
+          size="md"
+          onClick={() => navigate("/signup/seeker")}
+          className="w-full rounded-full px-6 py-3 sm:w-auto"
+        >
           Enter Cor ad Cor
         </EchoButton>
-        <EchoButton variant="solid" size="md" onClick={() => navigate("/signup/listener")} className="w-full sm:w-auto">
+        <EchoButton
+          variant="outline"
+          size="md"
+          onClick={() => navigate("/signup/listener")}
+          className="w-full rounded-full border-border/80 bg-background/60 px-6 py-3 sm:w-auto"
+        >
           Become a Listener
         </EchoButton>
       </div>
@@ -156,7 +198,7 @@ const Why = () => {
     <div className="flex min-h-screen flex-col bg-background text-foreground overflow-x-hidden">
       <Header />
 
-      <div className="mx-auto w-full max-w-echo px-2 sm:px-4 pt-[48px]">
+      <main className="mx-auto w-full max-w-[860px] px-4 sm:px-6">
         <Hero />
         <StatsSection />
 
@@ -235,19 +277,20 @@ const Why = () => {
         </Block>
 
         <FinalCTA />
-      </div>
+      </main>
 
-      <footer className="mt-auto border-t border-foreground">
-        <div className="mx-auto w-full max-w-echo flex flex-col sm:flex-row items-center justify-between px-2 py-1 gap-1 sm:gap-0">
-          <p className="font-body text-[11px] text-muted-foreground text-center sm:text-left">
-            Cor ad Cor — Peer support. No noise.
+      <footer className="mt-auto border-t border-border/70 pb-10 pt-8">
+        <div className="mx-auto flex w-full max-w-[860px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
+          <p className="font-display text-[18px] italic text-foreground">
+            Cor ad Cor
           </p>
-          <nav className="flex gap-2 flex-wrap justify-center">
-            <Link to="/" className="font-body text-[11px] text-foreground echo-fade no-underline">Home</Link>
-            <Link to="/about" className="font-body text-[11px] text-foreground echo-fade no-underline">About</Link>
-            <Link to="/privacy" className="font-body text-[11px] text-foreground echo-fade no-underline">Privacy</Link>
-            <Link to="/terms" className="font-body text-[11px] text-foreground echo-fade no-underline">Terms</Link>
-            <Link to="/signup/listener" className="font-body text-[11px] text-foreground echo-fade no-underline">Become a Listener</Link>
+          <nav className="flex flex-wrap gap-4">
+            <Link to="/" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground echo-fade no-underline">Home</Link>
+            <Link to="/about" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground echo-fade no-underline">About</Link>
+            <Link to="/recursos" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground echo-fade no-underline">Recursos</Link>
+            <Link to="/thanks" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground echo-fade no-underline">Thanks</Link>
+            <Link to="/privacy" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground echo-fade no-underline">Privacy</Link>
+            <Link to="/terms" className="font-body text-[11px] uppercase tracking-[0.2em] text-foreground echo-fade no-underline">Terms</Link>
           </nav>
         </div>
       </footer>

@@ -128,31 +128,33 @@ const Invite = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur">
         <div className="mx-auto flex w-full max-w-[720px] items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <EchoLogo />
             <button
-              onClick={() => navigate(-1)}
-              className="font-body text-[11px] inline-flex items-center gap-1 text-muted-foreground echo-fade bg-transparent border-none cursor-pointer p-0"
+              type="button"
+              onClick={() => (window.history.length > 2 ? navigate(-1) : navigate("/dashboard"))}
+              className="font-body text-[11px] inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground echo-fade bg-transparent border-none cursor-pointer p-0"
             >
-              <ArrowLeft className="h-3 w-3" /> Back
+              <ArrowLeft className="h-3 w-3" />
+              <span>dashboard</span>
             </button>
           </div>
-          <Link to="/thanks" className="font-body text-[11px] uppercase tracking-[0.24em] text-muted-foreground no-underline echo-fade">
+          <Link
+            to="/thanks"
+            className="rounded-full border border-border/70 bg-card/80 px-3.5 py-1 font-body text-[10px] uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground no-underline echo-fade"
+          >
             Thank you wall
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[720px] px-4 py-10 sm:px-6">
-        <p className="font-body text-[11px] uppercase tracking-[0.28em] text-muted-foreground">
-          Invite friends
-        </p>
-        <h1 className="mt-3 font-display text-[40px] italic leading-[1.05] text-foreground sm:text-[52px]">
+      <main className="mx-auto w-full max-w-[720px] px-4 py-8 sm:px-6 sm:py-10">
+        <h1 className="font-display text-[36px] italic leading-[1.06] text-foreground sm:text-[50px]">
           Bring five hearts. Land on the wall.
         </h1>
-        <p className="mt-5 max-w-[520px] font-body text-[13px] leading-7 text-muted-foreground">
+        <p className="mt-4 max-w-[520px] font-body text-[13px] leading-7 text-muted-foreground">
           Share your link. When five people you invite create an account —
           seeker or listener — your name is added to our public{" "}
           <Link to="/thanks" className="text-foreground underline echo-fade">Thank You wall</Link>{" "}
@@ -160,11 +162,24 @@ const Invite = () => {
         </p>
 
         {loading ? (
-          <p className="mt-10 font-body text-[13px] text-muted-foreground">Loading your link…</p>
+          <div className="mt-10 flex flex-col gap-5">
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="echo-paper rounded-[var(--radius)] border border-border/60 p-6 echo-shimmer"
+              >
+                <div className="h-3 w-32 rounded-full bg-muted mb-4" />
+                <div className="h-10 w-full rounded-full bg-muted/70" />
+              </div>
+            ))}
+          </div>
         ) : (
           <>
             {/* Link card */}
-            <div className="mt-10 rounded-[var(--radius)] border border-border/70 bg-card/50 p-5 sm:p-6">
+            <div
+              style={{ "--stagger": "0ms" } as React.CSSProperties}
+              className="mt-10 echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-6 echo-rise"
+            >
               <p className="font-body text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
                 Your invite link
               </p>
@@ -176,12 +191,12 @@ const Invite = () => {
                   variant="solid"
                   size="sm"
                   onClick={handleCopy}
-                  className="rounded-full px-4"
+                  className="rounded-full px-5"
                 >
                   {copied ? (
-                    <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" /> Copied</span>
+                    <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5" /> Copied</span>
                   ) : (
-                    <span className="inline-flex items-center gap-1"><Copy className="h-3.5 w-3.5" /> Copy link</span>
+                    <span className="inline-flex items-center gap-1.5"><Copy className="h-3.5 w-3.5" /> Copy link</span>
                   )}
                 </EchoButton>
               </div>
@@ -192,14 +207,14 @@ const Invite = () => {
                   <p className="font-body text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
                     Progress
                   </p>
-                  <p className="font-display text-[16px] italic text-foreground">
+                  <p className="font-display text-[17px] italic tabular-nums text-foreground">
                     {count} / {GOAL}
                   </p>
                 </div>
                 <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-primary transition-all duration-500"
-                    style={{ width: `${Math.min(100, (count / GOAL) * 100)}%` }}
+                    className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-200 ease-echo-out"
+                    style={{ transform: `scaleX(${Math.min(1, count / GOAL)})` }}
                   />
                 </div>
                 <p className="mt-3 font-body text-[12px] leading-6 text-muted-foreground">
@@ -213,7 +228,10 @@ const Invite = () => {
             </div>
 
             {/* Display name */}
-            <div className="mt-8 rounded-[var(--radius)] border border-border/70 bg-card/40 p-5 sm:p-6">
+            <div
+              style={{ "--stagger": "45ms" } as React.CSSProperties}
+              className="mt-6 echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-6 echo-rise"
+            >
               <p className="font-body text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
                 Name shown on the wall
               </p>
@@ -234,7 +252,7 @@ const Invite = () => {
                   size="sm"
                   onClick={saveDisplayName}
                   disabled={savingName}
-                  className="rounded-full px-4"
+                  className="rounded-full px-5"
                 >
                   {savingName ? "Saving…" : "Save"}
                 </EchoButton>

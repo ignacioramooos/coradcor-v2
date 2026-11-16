@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell } from "@/components/echo/AuthShell";
 import { EchoButton } from "@/components/echo/EchoButton";
@@ -20,6 +21,8 @@ const ResetPassword = () => {
   const [isRecovery, setIsRecovery] = useState(searchParams.get("recovery") === "1");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [updated, setUpdated] = useState(false);
 
   useEffect(() => {
@@ -86,54 +89,99 @@ const ResetPassword = () => {
     setTimeout(() => navigate("/login", { replace: true }), 1500);
   };
 
-
   // Recovery mode: set new password
   if (isRecovery) {
     return (
       <AuthShell>
-        <h1 className="font-display text-[36px] leading-tight text-foreground">
+        <h1 className="font-display text-[32px] italic leading-tight text-foreground">
           {t("auth.setNewPassword") || "Set New Password"}
         </h1>
+        <p className="mt-1 font-body text-[12px] text-muted-foreground">
+          Choose a new password of at least 8 characters.
+        </p>
 
         {updated ? (
-          <div className="mt-3">
+          <div className="mt-5 flex flex-col gap-3">
             <p className="font-body text-[13px] text-foreground">
               {t("auth.passwordUpdated") || "Your password has been updated."}
             </p>
             <EchoButton
               type="button"
               variant="solid"
-              size="md"
-              className="mt-2"
+              size="lg"
+              className="mt-1"
               onClick={() => navigate("/dashboard")}
             >
               {t("auth.goToDashboard") || "Go to Dashboard"}
             </EchoButton>
           </div>
         ) : (
-          <form onSubmit={handleUpdatePassword} className="mt-3 flex flex-col gap-2">
-            <EchoInput
-              label={t("auth.newPassword") || "New Password"}
-              type="password"
-              placeholder="••••••••"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-            />
-            <EchoInput
-              label="Confirm Password"
-              type="password"
-              placeholder="••••••••"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
+          <form onSubmit={handleUpdatePassword} className="mt-5 flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label className="font-body text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                {t("auth.newPassword") || "New Password"}
+              </label>
+              <div className="relative">
+                <input
+                  type={showNewPassword ? "text" : "password"}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  className="w-full rounded-[10px] border border-input bg-card px-3 py-2.5 pr-10 font-body text-[14px] text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/20"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword(!showNewPassword)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground echo-fade"
+                  tabIndex={-1}
+                  aria-label={showNewPassword ? "Hide password" : "Show password"}
+                >
+                  {showNewPassword ? (
+                    <EyeOff size={16} strokeWidth={1.5} />
+                  ) : (
+                    <Eye size={16} strokeWidth={1.5} />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="font-body text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                Confirm Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  className="w-full rounded-[10px] border border-input bg-card px-3 py-2.5 pr-10 font-body text-[14px] text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/20"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground echo-fade"
+                  tabIndex={-1}
+                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff size={16} strokeWidth={1.5} />
+                  ) : (
+                    <Eye size={16} strokeWidth={1.5} />
+                  )}
+                </button>
+              </div>
+            </div>
 
             {error && (
-              <p className="font-body text-[11px] text-destructive">⚠ {error}</p>
+              <p role="alert" className="font-body text-[11px] text-destructive">⚠ {error}</p>
             )}
 
-            <EchoButton type="submit" variant="solid" size="md" disabled={loading}>
+            <EchoButton type="submit" variant="solid" size="lg" disabled={loading} className="mt-1">
               {loading ? (t("auth.updating") || "Updating...") : (t("auth.updatePassword") || "Update Password")}
             </EchoButton>
           </form>
@@ -145,44 +193,52 @@ const ResetPassword = () => {
   // Default: request reset email
   return (
     <AuthShell>
-      <h1 className="font-display text-[36px] leading-tight text-foreground">{t("auth.resetPassword")}</h1>
+      <h1 className="font-display text-[32px] italic leading-tight text-foreground">
+        {t("auth.resetPassword")}
+      </h1>
+      <p className="mt-1 font-body text-[12px] text-muted-foreground">
+        {t("auth.resetDesc")}
+      </p>
 
       {sent ? (
-        <div className="mt-3">
+        <div className="mt-5 flex flex-col gap-3">
           <p className="font-body text-[13px] text-foreground">
             {t("auth.resetSent")}
           </p>
-          <p className="font-body text-[11px] text-muted-foreground mt-2">
-            <Link to="/login" className="text-foreground underline echo-fade">
+          <p className="font-body text-[11px] text-muted-foreground mt-1">
+            <Link to="/login" className="text-foreground underline underline-offset-2 hover:text-primary echo-fade">
               {t("auth.backToLogin")}
             </Link>
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="mt-3 flex flex-col gap-2">
-          <p className="font-body text-[12px] text-muted-foreground">{t("auth.resetDesc")}</p>
+        <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-3">
           <EchoInput
             label={t("auth.email")}
             type="email"
             placeholder="you@email.com"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
           />
 
           {error && (
-            <p className="font-body text-[11px] text-foreground">⚠ {error}</p>
+            <p role="alert" className="font-body text-[11px] text-destructive">⚠ {error}</p>
           )}
 
-          <EchoButton type="submit" variant="solid" size="md">
+          <EchoButton type="submit" variant="solid" size="lg" disabled={loading} className="mt-1">
             {loading ? t("auth.sending") : t("auth.sendReset")}
           </EchoButton>
 
-          <p className="font-body text-[11px] text-muted-foreground text-center mt-1">
-            <Link to="/login" className="text-foreground underline echo-fade">
+          <div className="mt-2 flex flex-col items-center border-t border-border/40 pt-4">
+            <Link
+              to="/login"
+              className="font-body text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline echo-fade"
+            >
               {t("auth.backToLogin")}
             </Link>
-          </p>
+          </div>
         </form>
       )}
     </AuthShell>

@@ -32,45 +32,70 @@ const Step3Topics = ({ data, onChange, onNext, onBack }: Props) => {
   const canContinue = (data.comfortable?.length || 0) > 0;
 
   return (
-    <div className="flex flex-col gap-2">
-      <h2 className="font-display text-[32px] leading-tight text-foreground">{t("signup.step3.heading")}</h2>
+    <div className="flex flex-col gap-3">
+      <h1 className="font-display italic text-[32px] leading-tight text-foreground">{t("signup.step3.heading")}</h1>
 
       <input
         value={search}
         onChange={e => setSearch(e.target.value)}
         placeholder={t("signup.step3.searchPlaceholder")}
-        className="w-full border border-foreground bg-background px-1 py-1 font-body text-[14px] text-foreground placeholder:text-muted-foreground outline-none"
+        className="w-full rounded-[10px] border border-input bg-card px-3 py-2 font-body text-[14px] text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring focus:ring-2 focus:ring-ring/20"
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 max-h-[400px] overflow-y-auto">
-        {sections.map(sec => (
-          <div key={sec.key} className="flex flex-col gap-0.5">
-            <span className="font-body text-[11px] uppercase tracking-widest text-foreground font-medium sticky top-0 bg-background py-0.5">
-              {sec.label}
-            </span>
-            {filtered.map(topic => {
-              const checked = (data[sec.key] || []).includes(topic);
-              return (
-                <label key={topic} className="flex items-center gap-0.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggle(sec.key, topic)}
-                    className="accent-foreground"
-                  />
-                  <span className="font-body text-[12px] text-foreground">{topic}</span>
-                </label>
-              );
-            })}
-          </div>
-        ))}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-h-[360px] overflow-y-auto pr-1">
+        {sections.map(sec => {
+          const selectedCount = (data[sec.key] || []).length;
+          return (
+            <div key={sec.key} className="flex flex-col gap-1">
+              <div className="sticky top-0 bg-card/95 backdrop-blur py-1 flex items-baseline justify-between gap-2 border-b border-border/40 mb-1">
+                <span className="font-body text-[10px] uppercase tracking-[0.18em] text-muted-foreground font-medium">
+                  {sec.label}
+                </span>
+                {selectedCount > 0 && (
+                  <span className="font-body text-[10px] text-primary shrink-0">
+                    {selectedCount}
+                  </span>
+                )}
+              </div>
+              {filtered.map(topic => {
+                const checked = (data[sec.key] || []).includes(topic);
+                return (
+                  <label key={topic} className="flex items-center gap-1.5 cursor-pointer py-1 px-1.5 rounded-md hover:bg-card/80 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggle(sec.key, topic)}
+                      className="accent-primary"
+                    />
+                    <span className="font-body text-[12px] text-foreground">{topic}</span>
+                  </label>
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
 
-      <div className="flex gap-1 mt-1">
-        <button onClick={onBack} className="flex-1 border border-foreground bg-background text-foreground font-body text-[13px] uppercase tracking-widest py-1 echo-fade">
+      {!canContinue && (
+        <p className="font-body text-[11px] text-muted-foreground">
+          Select at least one topic you're comfortable supporting to continue.
+        </p>
+      )}
+
+      <div className="flex gap-2.5 mt-1">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex-1 rounded-full border border-border bg-card text-foreground font-body text-[13px] tracking-[0.04em] py-2.5 echo-fade"
+        >
           {t("signup.back")}
         </button>
-        <button onClick={onNext} disabled={!canContinue} className={`flex-1 border border-foreground bg-foreground text-background font-body text-[13px] uppercase tracking-widest py-1 echo-fade ${!canContinue ? "opacity-40 cursor-not-allowed" : ""}`}>
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={!canContinue}
+          className={`flex-1 rounded-full border border-primary bg-primary text-primary-foreground font-body text-[13px] tracking-[0.04em] py-2.5 echo-fade ${!canContinue ? "opacity-40 cursor-not-allowed" : ""}`}
+        >
           {t("signup.next")}
         </button>
       </div>
@@ -79,3 +104,4 @@ const Step3Topics = ({ data, onChange, onNext, onBack }: Props) => {
 };
 
 export default Step3Topics;
+

@@ -30,11 +30,12 @@ const UnspeakableEditor = ({ value, onChange, tags, onTagsChange }: UnspeakableE
         {EMOTION_TAGS.map((tag) => (
           <button
             key={tag}
+            type="button"
             onClick={() => toggleTag(tag)}
-            className={`font-body text-[11px] px-3 py-1 border transition-colors duration-150 ${
+            className={`rounded-full font-body text-[11px] px-3.5 py-1 border echo-fade ${
               tags.includes(tag)
-                ? "border-foreground bg-foreground text-background"
-                : "border-muted text-muted-foreground hover:border-foreground hover:text-foreground"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border/70 bg-background/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
             }`}
           >
             {tag}

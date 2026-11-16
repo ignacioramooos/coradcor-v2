@@ -63,6 +63,19 @@ const Settings = () => {
         .eq("user_id", user.id)
         .maybeSingle();
 
+      let localTheme: "light" | "dark" = "light";
+      let localBgUrl: string | null = null;
+      let localIntensity = 20;
+      try {
+        const storedTheme = window.localStorage.getItem(`cac_theme_${user.id}`) || window.localStorage.getItem("cac_theme");
+        if (storedTheme === "dark" || storedTheme === "light") localTheme = storedTheme;
+        localBgUrl = window.localStorage.getItem(`cac_bg_url_${user.id}`);
+        const rawInt = window.localStorage.getItem(`cac_bg_intensity_${user.id}`);
+        if (rawInt && !Number.isNaN(Number(rawInt))) localIntensity = Number(rawInt);
+      } catch {
+        // ignore
+      }
+
       if (listenerProfile) {
         setUserRole("listener");
         const profile = listenerProfile;
@@ -71,26 +84,28 @@ const Settings = () => {
         setTopicsAvoid(profile.topics_avoid || []);
         setTopicsLived(profile.topics_lived_experience || []);
         setLanguages(profile.languages || []);
-        setAvatarUrl(profile.avatar_url);
-        setTheme(profile.theme || "light");
-        document.documentElement.setAttribute("data-theme", profile.theme || "light");
-        setPreferredLang(profile.preferred_language || "en");
-        setChatBgUrl(profile.chat_bg_url || null);
-        setChatBgIntensity(profile.chat_bg_intensity || 20);
+        setAvatarUrl(profile.avatar_url || null);
+        const resolvedTheme = profile.theme === "dark" || profile.theme === "light" ? profile.theme : localTheme;
+        setTheme(resolvedTheme);
+        document.documentElement.setAttribute("data-theme", resolvedTheme);
+        setPreferredLang(profile.preferred_language || i18n.language || "en");
+        setChatBgUrl(profile.chat_bg_url || localBgUrl || null);
+        setChatBgIntensity(profile.chat_bg_intensity ?? localIntensity);
       } else {
-        // Check if seeker
+        // Check if seeker — select * so missing appearance columns never return null
         const { data: seekerProfile } = await (supabase as any)
           .from("seeker_profiles")
-          .select("theme, chat_bg_url, chat_bg_intensity, preferred_language")
+          .select("*")
           .eq("user_id", user.id)
           .maybeSingle();
         if (seekerProfile) {
           setUserRole("seeker");
-        setTheme(seekerProfile.theme || "light");
-        document.documentElement.setAttribute("data-theme", seekerProfile.theme || "light");
-        setPreferredLang(seekerProfile.preferred_language || "en");
-        setChatBgUrl(seekerProfile.chat_bg_url || null);
-          setChatBgIntensity(seekerProfile.chat_bg_intensity || 20);
+          const resolvedTheme = seekerProfile.theme === "dark" || seekerProfile.theme === "light" ? seekerProfile.theme : localTheme;
+          setTheme(resolvedTheme);
+          document.documentElement.setAttribute("data-theme", resolvedTheme);
+          setPreferredLang(seekerProfile.preferred_language || i18n.language || "en");
+          setChatBgUrl(seekerProfile.chat_bg_url || localBgUrl || null);
+          setChatBgIntensity(seekerProfile.chat_bg_intensity ?? localIntensity);
         } else {
           navigate("/login", { replace: true });
           return;
@@ -99,9 +114,12 @@ const Settings = () => {
       setLoading(false);
     };
     load();
-  }, [navigate]);
+  }, [navigate, i18n.language]);
 
   const dashboardPath = userRole === "listener" ? "/dashboard/listener" : "/dashboard/seeker";
+
+  const isMissingColumnError = (err: any) =>
+    err?.code === "42703" || err?.code === "PGRST204" || /column .* does not exist|schema cache/i.test(err?.message ?? "");
 
   const saveProfile = async () => {
     if (!userId) return;
@@ -133,27 +151,23 @@ const Settings = () => {
     try {
       document.documentElement.setAttribute("data-theme", theme);
       changeLanguage(preferredLang);
-      if (userRole === "listener") {
-        const { error } = await (supabase as any)
-          .from("listener_profiles")
-          .update({
-            theme,
-            preferred_language: preferredLang,
-            chat_bg_intensity: chatBgIntensity,
-          })
-          .eq("user_id", userId);
-        if (error) throw error;
-      } else {
-        const { error } = await (supabase as any)
-          .from("seeker_profiles")
-          .update({
-            theme,
-            preferred_language: preferredLang,
-            chat_bg_intensity: chatBgIntensity,
-          })
-          .eq("user_id", userId);
-        if (error) throw error;
+      try {
+        window.localStorage.setItem("cac_theme", theme);
+        window.localStorage.setItem(`cac_theme_${userId}`, theme);
+        window.localStorage.setItem(`cac_bg_intensity_${userId}`, String(chatBgIntensity));
+      } catch {
+        // ignore
       }
+      const table = userRole === "listener" ? "listener_profiles" : "seeker_profiles";
+      const { error } = await (supabase as any)
+        .from(table)
+        .update({
+          theme,
+          preferred_language: preferredLang,
+          chat_bg_intensity: chatBgIntensity,
+        })
+        .eq("user_id", userId);
+      if (error && !isMissingColumnError(error)) throw error;
       toast.success(t("settings.saved"));
     } catch (err) {
       console.error("Failed to save appearance:", err);
@@ -178,10 +192,15 @@ const Settings = () => {
       const { data } = supabase.storage.from("chat-backgrounds").getPublicUrl(path);
       const url = data.publicUrl;
       setChatBgUrl(url);
+      try {
+        window.localStorage.setItem(`cac_bg_url_${userId}`, url);
+      } catch {
+        // ignore
+      }
 
       const table = userRole === "listener" ? "listener_profiles" : "seeker_profiles";
       const { error: dbError } = await (supabase as any).from(table).update({ chat_bg_url: url }).eq("user_id", userId);
-      if (dbError) throw dbError;
+      if (dbError && !isMissingColumnError(dbError)) throw dbError;
       toast.success("Background uploaded");
     } catch (err) {
       console.error("Failed to upload background:", err);
@@ -192,9 +211,14 @@ const Settings = () => {
   const removeBg = async () => {
     if (!userId) return;
     try {
+      try {
+        window.localStorage.removeItem(`cac_bg_url_${userId}`);
+      } catch {
+        // ignore
+      }
       const table = userRole === "listener" ? "listener_profiles" : "seeker_profiles";
       const { error } = await (supabase as any).from(table).update({ chat_bg_url: null }).eq("user_id", userId);
-      if (error) throw error;
+      if (error && !isMissingColumnError(error)) throw error;
       setChatBgUrl(null);
       toast.success("Background removed");
     } catch (err) {
@@ -214,44 +238,60 @@ const Settings = () => {
     toast.success(t("settings.ticketSent"));
   };
 
+  const header = (
+    <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur">
+      <div className="mx-auto flex w-full max-w-[720px] items-center justify-between px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-3">
+          <EchoLogo />
+          <button
+            type="button"
+            onClick={() => navigate(dashboardPath)}
+            className="font-body text-[11px] inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground echo-fade bg-transparent border-none cursor-pointer p-0"
+          >
+            <ArrowLeft className="h-3 w-3" />
+            <span>dashboard</span>
+          </button>
+        </div>
+        <span className="font-body text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          {t("settings.title")}
+        </span>
+      </div>
+    </header>
+  );
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="font-body text-[13px] text-muted-foreground">{t("common.loading")}</p>
+      <div className="min-h-screen bg-background text-foreground flex flex-col">
+        {header}
+        <main className="flex-1 mx-auto w-full max-w-[720px] px-4 py-8 sm:px-6">
+          <div className="echo-paper rounded-[var(--radius)] border border-border/60 p-6 echo-shimmer">
+            <div className="h-4 w-36 rounded-full bg-muted mb-4" />
+            <div className="h-24 w-full rounded-[10px] bg-muted/70" />
+          </div>
+        </main>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="border-b border-foreground">
-        <div className="mx-auto w-full max-w-echo px-2 py-1 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <EchoLogo />
-            <button
-              onClick={() => navigate(dashboardPath)}
-              className="font-body text-[11px] inline-flex items-center gap-1 text-muted-foreground echo-fade bg-transparent border-none cursor-pointer p-0"
-            >
-              <ArrowLeft className="h-3 w-3" />
-              Dashboard
-            </button>
-          </div>
-          <span className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
-            {t("settings.title")}
-          </span>
-        </div>
-      </header>
+      {header}
 
-      <div className="flex-1 mx-auto w-full max-w-echo px-2 py-3">
-        <div className="flex border-b border-foreground mb-3 overflow-x-auto">
+      <main className="flex-1 mx-auto w-full max-w-[720px] px-4 py-8 sm:px-6">
+        <h1 className="font-display italic text-[32px] sm:text-[38px] text-foreground mb-6">
+          {t("settings.title")}
+        </h1>
+
+        <div className="flex flex-wrap gap-2 mb-6">
           {TABS.map((tab) => (
             <button
               key={tab}
+              type="button"
               onClick={() => setActiveTab(tab)}
-              className={`font-body text-[11px] uppercase tracking-widest px-2 py-1 border-b-2 echo-fade whitespace-nowrap ${
+              className={`rounded-full border px-3.5 py-1.5 font-body text-[11px] uppercase tracking-wider echo-fade whitespace-nowrap ${
                 activeTab === tab
-                  ? "border-foreground text-foreground"
-                  : "border-transparent text-muted-foreground"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "border-border/70 bg-card/70 text-muted-foreground hover:text-foreground"
               }`}
             >
               {t(`settings.${tab}`)}
@@ -261,54 +301,68 @@ const Settings = () => {
 
         {/* Profile Tab — only for listeners */}
         {activeTab === "profile" && userRole === "listener" && (
-          <div className="flex flex-col gap-3">
-            <div>
-              <label className="font-body text-[11px] uppercase tracking-widest text-foreground">
-                {t("settings.bio")}
-              </label>
-              <textarea
-                value={bio}
-                onChange={(e) => e.target.value.length <= 300 && setBio(e.target.value)}
-                placeholder={t("settings.bioPlaceholder")}
-                className="w-full border border-foreground bg-background px-1 py-1 font-body text-[13px] text-foreground placeholder:text-muted-foreground outline-none resize-none mt-0.5"
-                rows={4}
-              />
-              <span className="font-body text-[10px] text-muted-foreground">{bio.length}/300</span>
-            </div>
+          <div className="flex flex-col gap-5">
+            <div
+              style={{ "--stagger": "0ms" } as React.CSSProperties}
+              className="echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-6 flex flex-col gap-4 echo-rise"
+            >
+              <div>
+                <label className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
+                  {t("settings.bio")}
+                </label>
+                <textarea
+                  value={bio}
+                  onChange={(e) => e.target.value.length <= 300 && setBio(e.target.value)}
+                  placeholder={t("settings.bioPlaceholder")}
+                  className="w-full rounded-[10px] border border-border/70 bg-background/70 px-3 py-2 font-body text-[13px] text-foreground placeholder:text-muted-foreground outline-none resize-none mt-2"
+                  rows={4}
+                />
+                <span className="font-body text-[10px] tabular-nums text-muted-foreground mt-1 inline-block">
+                  {bio.length}/300
+                </span>
+              </div>
 
-            <div>
-              <label className="font-body text-[11px] uppercase tracking-widest text-foreground">
-                {t("settings.topics")}
-              </label>
-              <p className="font-body text-[10px] text-muted-foreground mt-0.5">
-                Comfortable: {topicsComfortable.length} selected
-              </p>
-              <p className="font-body text-[10px] text-muted-foreground">
-                Avoid: {topicsAvoid.length} selected
-              </p>
-              <p className="font-body text-[10px] text-muted-foreground">
-                Lived experience: {topicsLived.length} selected
-              </p>
-            </div>
+              <div>
+                <label className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
+                  {t("settings.topics")}
+                </label>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  <span className="rounded-full border border-border/60 bg-background/70 px-3 py-1 font-body text-[11px] text-muted-foreground tabular-nums">
+                    Comfortable: {topicsComfortable.length} selected
+                  </span>
+                  <span className="rounded-full border border-border/60 bg-background/70 px-3 py-1 font-body text-[11px] text-muted-foreground tabular-nums">
+                    Avoid: {topicsAvoid.length} selected
+                  </span>
+                  <span className="rounded-full border border-border/60 bg-background/70 px-3 py-1 font-body text-[11px] text-muted-foreground tabular-nums">
+                    Lived experience: {topicsLived.length} selected
+                  </span>
+                </div>
+              </div>
 
-            <div>
-              <label className="font-body text-[11px] uppercase tracking-widest text-foreground">
-                {t("settings.languages")}
-              </label>
-              <p className="font-body text-[12px] text-muted-foreground mt-0.5">
-                {languages.length > 0 ? languages.join(", ") : "None selected"}
-              </p>
-            </div>
+              <div>
+                <label className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
+                  {t("settings.languages")}
+                </label>
+                <p className="font-body text-[12px] text-foreground mt-1.5">
+                  {languages.length > 0 ? languages.join(", ") : "None selected"}
+                </p>
+              </div>
 
-            <EchoButton variant="solid" size="sm" onClick={saveProfile} disabled={saving}>
-              {saving ? "..." : t("settings.save")}
-            </EchoButton>
+              <div className="pt-2">
+                <EchoButton variant="solid" size="sm" onClick={saveProfile} disabled={saving} className="rounded-full px-5">
+                  {saving ? "Saving…" : t("settings.save")}
+                </EchoButton>
+              </div>
+            </div>
           </div>
         )}
 
         {activeTab === "profile" && userRole === "seeker" && (
-          <div className="flex flex-col gap-3">
-            <p className="font-body text-[13px] text-muted-foreground">
+          <div
+            style={{ "--stagger": "0ms" } as React.CSSProperties}
+            className="echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-6 echo-rise"
+          >
+            <p className="font-body text-[13px] leading-relaxed text-muted-foreground">
               Seeker profiles are minimal. You can update your language and appearance preferences in the Appearance tab.
             </p>
           </div>
@@ -316,20 +370,24 @@ const Settings = () => {
 
         {/* Appearance Tab */}
         {activeTab === "appearance" && (
-          <div className="flex flex-col gap-4">
-            <div>
-              <label className="font-body text-[11px] uppercase tracking-widest text-foreground">
+          <div className="flex flex-col gap-5">
+            <div
+              style={{ "--stagger": "0ms" } as React.CSSProperties}
+              className="echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-6 echo-rise"
+            >
+              <label className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
                 {t("settings.language")}
               </label>
-              <div className="flex flex-wrap gap-0.5 mt-1">
+              <div className="flex flex-wrap gap-2 mt-3">
                 {LANGUAGE_OPTIONS.map((lang) => (
                   <button
                     key={lang.code}
+                    type="button"
                     onClick={() => setPreferredLang(lang.code)}
-                    className={`font-body text-[12px] border px-1.5 py-0.5 echo-fade ${
+                    className={`rounded-full font-body text-[12px] border px-3.5 py-1 echo-fade ${
                       preferredLang === lang.code
-                        ? "bg-foreground text-background border-foreground"
-                        : "border-foreground text-foreground"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "border-border/70 bg-card/70 text-foreground"
                     }`}
                   >
                     {lang.label}
@@ -338,19 +396,23 @@ const Settings = () => {
               </div>
             </div>
 
-            <div>
-              <label className="font-body text-[11px] uppercase tracking-widest text-foreground">
+            <div
+              style={{ "--stagger": "45ms" } as React.CSSProperties}
+              className="echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-6 echo-rise"
+            >
+              <label className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
                 {t("settings.theme")}
               </label>
-              <div className="flex gap-1 mt-1">
+              <div className="flex flex-wrap gap-2 mt-3">
                 {(["light", "dark"] as const).map((t_) => (
                   <button
                     key={t_}
+                    type="button"
                     onClick={() => setTheme(t_)}
-                    className={`font-body text-[12px] border px-2 py-1 echo-fade ${
+                    className={`rounded-full font-body text-[12px] border px-4 py-1.5 echo-fade ${
                       theme === t_
-                        ? "bg-foreground text-background border-foreground"
-                        : "border-foreground text-foreground"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "border-border/70 bg-card/70 text-foreground"
                     }`}
                   >
                     {t_ === "light" ? "Light" : "Dark"}
@@ -359,127 +421,167 @@ const Settings = () => {
               </div>
             </div>
 
-            {(
-              <div>
-                <label className="font-body text-[11px] uppercase tracking-widest text-foreground">
-                  {t("settings.chatBackground")}
+            <div
+              style={{ "--stagger": "90ms" } as React.CSSProperties}
+              className="echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-6 echo-rise"
+            >
+              <label className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
+                {t("settings.chatBackground")}
+              </label>
+              {chatBgUrl && (
+                <div className="rounded-[12px] border border-border/70 p-1.5 mt-3 mb-3 inline-block bg-background/60">
+                  <div
+                    className="w-[120px] h-[80px] rounded-[8px] bg-cover bg-center"
+                    style={{ backgroundImage: `url(${chatBgUrl})`, opacity: chatBgIntensity / 100 }}
+                  />
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2 mt-3">
+                <label className="cursor-pointer">
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleBgUpload} className="hidden" />
+                  <span className="rounded-full font-body text-[12px] border border-border/70 bg-card/80 px-4 py-1.5 echo-fade inline-block text-foreground">
+                    {t("settings.uploadImage")}
+                  </span>
                 </label>
                 {chatBgUrl && (
-                  <div className="border border-foreground p-1 mb-1 inline-block">
-                    <div className="w-[120px] h-[80px] bg-cover bg-center"
-                      style={{ backgroundImage: `url(${chatBgUrl})`, opacity: chatBgIntensity / 100 }} />
-                  </div>
-                )}
-                <div className="flex gap-1">
-                  <label className="cursor-pointer">
-                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleBgUpload} className="hidden" />
-                    <span className="font-body text-[12px] border border-foreground px-1.5 py-0.5 echo-fade inline-block">
-                      {t("settings.uploadImage")}
-                    </span>
-                  </label>
-                  {chatBgUrl && (
-                    <button onClick={removeBg} className="font-body text-[12px] border border-foreground px-1.5 py-0.5 text-muted-foreground echo-fade">
-                      Remove
-                    </button>
-                  )}
-                </div>
-                {chatBgUrl && (
-                  <div className="mt-1">
-                    <label className="font-body text-[10px] text-muted-foreground">
-                      Intensity: {chatBgIntensity}%
-                    </label>
-                    <input type="range" min={10} max={40} value={chatBgIntensity}
-                      onChange={(e) => setChatBgIntensity(Number(e.target.value))} className="w-full mt-0.5" />
-                  </div>
+                  <button
+                    type="button"
+                    onClick={removeBg}
+                    className="rounded-full font-body text-[12px] border border-border/70 px-4 py-1.5 text-muted-foreground hover:text-foreground echo-fade"
+                  >
+                    Remove
+                  </button>
                 )}
               </div>
-            )}
+              {chatBgUrl && (
+                <div className="mt-4">
+                  <label className="font-body text-[10px] tabular-nums text-muted-foreground">
+                    Intensity: {chatBgIntensity}%
+                  </label>
+                  <input
+                    type="range"
+                    min={10}
+                    max={40}
+                    value={chatBgIntensity}
+                    onChange={(e) => setChatBgIntensity(Number(e.target.value))}
+                    className="w-full mt-1 accent-primary"
+                  />
+                </div>
+              )}
+            </div>
 
-            <EchoButton variant="solid" size="sm" onClick={saveAppearance} disabled={saving}>
-              {saving ? "..." : t("settings.save")}
-            </EchoButton>
+            <div>
+              <EchoButton variant="solid" size="sm" onClick={saveAppearance} disabled={saving} className="rounded-full px-6">
+                {saving ? "Saving…" : t("settings.save")}
+              </EchoButton>
+            </div>
           </div>
         )}
 
         {/* Notifications Tab */}
         {activeTab === "notifications" && (
-          <div className="flex flex-col gap-3">
-            <div>
-              <label className="font-body text-[11px] uppercase tracking-widest text-foreground">
-                {t("settings.emailNotifications")}
-              </label>
-              <div className="border border-foreground p-2 mt-1 flex items-center justify-between">
-                <div>
-                  <p className="font-body text-[12px] text-foreground">{t("settings.notifyNewSessions")}</p>
-                  <p className="font-body text-[10px] text-muted-foreground">{t("settings.notifySub")}</p>
-                </div>
-                <span className="font-body text-[10px] text-muted-foreground border border-foreground px-1 py-0.5">
-                  {t("settings.comingSoon")}
-                </span>
+          <div
+            style={{ "--stagger": "0ms" } as React.CSSProperties}
+            className="echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-6 echo-rise"
+          >
+            <label className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
+              {t("settings.emailNotifications")}
+            </label>
+            <div className="rounded-[12px] border border-border/60 bg-background/60 p-4 mt-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="font-body text-[12px] text-foreground">{t("settings.notifyNewSessions")}</p>
+                <p className="font-body text-[11px] text-muted-foreground mt-0.5">{t("settings.notifySub")}</p>
               </div>
+              <span className="rounded-full font-body text-[10px] text-muted-foreground border border-border/70 bg-card/80 px-3 py-1 shrink-0">
+                {t("settings.comingSoon")}
+              </span>
             </div>
           </div>
         )}
 
         {/* Privacy Tab */}
         {activeTab === "privacy" && (
-          <div className="flex flex-col gap-3">
-            <div>
-              <h3 className="font-display text-[24px] leading-tight">{t("settings.deleteAccount")}</h3>
-              <p className="font-body text-[12px] text-muted-foreground mt-1">
-                {t("settings.deleteWarning")}
-              </p>
+          <div
+            style={{ "--stagger": "0ms" } as React.CSSProperties}
+            className="echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-6 echo-rise"
+          >
+            <h3 className="font-display italic text-[24px] leading-tight">{t("settings.deleteAccount")}</h3>
+            <p className="font-body text-[12px] leading-relaxed text-muted-foreground mt-2">
+              {t("settings.deleteWarning")}
+            </p>
 
-              {!showDeleteConfirm ? (
-                <EchoButton variant="outline" size="sm" className="mt-2" onClick={() => setShowDeleteConfirm(true)}>
-                  {t("settings.deleteAccount")}
-                </EchoButton>
-              ) : (
-                <div className="border border-foreground p-2 mt-2">
-                  <p className="font-body text-[12px] text-foreground mb-1">{t("settings.deleteConfirm")}</p>
-                  <EchoInput value={deleteConfirmText} onChange={(e) => setDeleteConfirmText(e.target.value)} placeholder="DELETE" />
-                  <div className="flex gap-1 mt-1">
-                    <EchoButton variant="solid" size="sm" onClick={handleDeleteAccount}
-                      disabled={deleteConfirmText !== "DELETE"} className={deleteConfirmText !== "DELETE" ? "opacity-40" : ""}>
-                      {t("settings.deleteButton")}
-                    </EchoButton>
-                    <EchoButton variant="outline" size="sm" onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText(""); }}>
-                      Cancel
-                    </EchoButton>
-                  </div>
+            {!showDeleteConfirm ? (
+              <EchoButton variant="outline" size="sm" className="mt-4 rounded-full px-4" onClick={() => setShowDeleteConfirm(true)}>
+                {t("settings.deleteAccount")}
+              </EchoButton>
+            ) : (
+              <div className="rounded-[12px] border border-border/70 bg-background/60 p-4 mt-4 echo-scale-in">
+                <p className="font-body text-[12px] text-foreground mb-2">{t("settings.deleteConfirm")}</p>
+                <EchoInput value={deleteConfirmText} onChange={(e) => setDeleteConfirmText(e.target.value)} placeholder="DELETE" />
+                <div className="flex flex-wrap gap-2 mt-3">
+                  <EchoButton
+                    variant="solid"
+                    size="sm"
+                    onClick={handleDeleteAccount}
+                    disabled={deleteConfirmText !== "DELETE"}
+                    className={`rounded-full px-4 ${deleteConfirmText !== "DELETE" ? "opacity-40" : ""}`}
+                  >
+                    {t("settings.deleteButton")}
+                  </EchoButton>
+                  <EchoButton
+                    variant="outline"
+                    size="sm"
+                    onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText(""); }}
+                    className="rounded-full px-4"
+                  >
+                    Cancel
+                  </EchoButton>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
 
         {/* Support Tab */}
         {activeTab === "support" && (
-          <div className="flex flex-col gap-3">
-            <h3 className="font-display text-[24px] leading-tight">{t("settings.supportHeading")}</h3>
+          <div
+            style={{ "--stagger": "0ms" } as React.CSSProperties}
+            className="echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-6 echo-rise"
+          >
+            <h3 className="font-display italic text-[24px] leading-tight mb-4">{t("settings.supportHeading")}</h3>
             {!ticketSent ? (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-4">
                 <EchoInput label={t("settings.supportName")} value={supportName} onChange={(e) => setSupportName(e.target.value)} />
                 <div>
-                  <label className="font-body text-[11px] uppercase tracking-widest text-foreground">
+                  <label className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
                     {t("settings.supportMessage")}
                   </label>
-                  <textarea value={supportMessage} onChange={(e) => setSupportMessage(e.target.value)}
+                  <textarea
+                    value={supportMessage}
+                    onChange={(e) => setSupportMessage(e.target.value)}
                     placeholder={t("settings.supportPlaceholder")}
-                    className="w-full border border-foreground bg-background px-1 py-1 font-body text-[13px] text-foreground placeholder:text-muted-foreground outline-none resize-none mt-0.5"
-                    rows={5} />
+                    className="w-full rounded-[10px] border border-border/70 bg-background/70 px-3 py-2 font-body text-[13px] text-foreground placeholder:text-muted-foreground outline-none resize-none mt-1.5"
+                    rows={5}
+                  />
                 </div>
-                <EchoButton variant="solid" size="sm" onClick={handleSubmitTicket}
-                  disabled={!supportMessage.trim()} className={!supportMessage.trim() ? "opacity-40" : ""}>
-                  {t("settings.submitTicket")}
-                </EchoButton>
+                <div>
+                  <EchoButton
+                    variant="solid"
+                    size="sm"
+                    onClick={handleSubmitTicket}
+                    disabled={!supportMessage.trim()}
+                    className={`rounded-full px-5 ${!supportMessage.trim() ? "opacity-40" : ""}`}
+                  >
+                    {t("settings.submitTicket")}
+                  </EchoButton>
+                </div>
               </div>
             ) : (
               <p className="font-body text-[13px] text-muted-foreground">{t("settings.ticketSent")}</p>
             )}
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 };

@@ -1,9 +1,10 @@
-import { Link, useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { EchoButton } from "@/components/echo/EchoButton";
 
 const NotFound = () => {
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (import.meta.env.DEV) {
@@ -28,16 +29,22 @@ const NotFound = () => {
           maybe a typo, maybe a path that quietly moved.
         </p>
         <div className="mt-7 flex flex-col items-stretch gap-2 sm:flex-row sm:justify-center">
-          <Link to="/" className="no-underline">
-            <EchoButton variant="solid" size="md" className="w-full rounded-full px-6 sm:w-auto">
-              Return home
-            </EchoButton>
-          </Link>
-          <Link to="/about" className="no-underline">
-            <EchoButton variant="outline" size="md" className="w-full rounded-full px-6 sm:w-auto">
-              About Cor ad Cor
-            </EchoButton>
-          </Link>
+          <EchoButton
+            variant="solid"
+            size="md"
+            onClick={() => navigate("/")}
+            className="w-full rounded-full px-6 sm:w-auto"
+          >
+            Return home
+          </EchoButton>
+          <EchoButton
+            variant="outline"
+            size="md"
+            onClick={() => navigate("/about")}
+            className="w-full rounded-full px-6 sm:w-auto"
+          >
+            About Cor ad Cor
+          </EchoButton>
         </div>
       </div>
     </div>

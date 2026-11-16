@@ -101,6 +101,17 @@ Deno.serve(async (req) => {
   }
 
   const supabase = createClient(supabaseUrl, serviceRoleKey)
+
+  const cutoff = new Date(Date.now() - 45 * 1000).toISOString()
+  const { count: recentCount } = await supabase
+    .from('email_send_log')
+    .select('id', { count: 'exact', head: true })
+    .eq('recipient_email', email)
+    .gte('created_at', cutoff)
+  if ((recentCount ?? 0) > 0) {
+    return json({ error: 'Please wait a moment before requesting another email.' }, 429)
+  }
+
   const { data, error } = await supabase.auth.admin.generateLink({
     type: 'recovery',
     email,

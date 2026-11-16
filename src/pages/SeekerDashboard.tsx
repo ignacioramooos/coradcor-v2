@@ -1,7 +1,8 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { Check, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EchoLogo } from "@/components/echo/EchoLogo";
 import { EchoButton } from "@/components/echo/EchoButton";
@@ -19,17 +20,95 @@ interface FullSession {
   listener_id: string | null;
 }
 
+interface ActiveSession {
+  id: string;
+  created_at: string;
+  topic_snippet: string | null;
+}
+
 interface RatingRow {
   session_id: string;
   rating: number | null;
 }
 
+type EmotionalWeather = "clear" | "cloudy" | "rainy" | "stormy";
+
+interface QuickCheckInOption {
+  label: "Calm" | "Heavy" | "Anxious" | "Hopeful" | "Tired" | "Grateful";
+  weather: EmotionalWeather;
+  energy: number;
+  note: string;
+  nextStep:
+    | { kind: "link"; label: string; to: string }
+    | { kind: "starter"; label: string; starterLine: string };
+}
+
 const MAX_FIRST_MESSAGE = 500;
+
+const QUICK_CHECKINS: readonly QuickCheckInOption[] = [
+  {
+    label: "Calm",
+    weather: "clear",
+    energy: 4,
+    note: "Steady ground is worth noticing and putting into words.",
+    nextStep: { kind: "link", label: "Write in Journal →", to: "/dashboard/journal" },
+  },
+  {
+    label: "Heavy",
+    weather: "rainy",
+    energy: 2,
+    note: "You don’t have to carry that weight silently on your own.",
+    nextStep: {
+      kind: "starter",
+      label: "Use in session request ↓",
+      starterLine: "Things feel heavy today, and I’d appreciate a quiet space to talk it through without feeling rushed.",
+    },
+  },
+  {
+    label: "Anxious",
+    weather: "stormy",
+    energy: 3,
+    note: "When thoughts speed up, one slow minute of breathing can soften the edges.",
+    nextStep: { kind: "link", label: "1-min Breathe →", to: "/dashboard/breathe" },
+  },
+  {
+    label: "Hopeful",
+    weather: "clear",
+    energy: 4,
+    note: "Holding onto small openings helps light stay visible later.",
+    nextStep: { kind: "link", label: "Write in Journal →", to: "/dashboard/journal" },
+  },
+  {
+    label: "Tired",
+    weather: "cloudy",
+    energy: 2,
+    note: "Low energy is information, not failure. Go gently with yourself.",
+    nextStep: { kind: "link", label: "1-min Breathe →", to: "/dashboard/breathe" },
+  },
+  {
+    label: "Grateful",
+    weather: "clear",
+    energy: 5,
+    note: "Capture what felt meaningful today so you can revisit it anytime.",
+    nextStep: { kind: "link", label: "Write in Journal →", to: "/dashboard/journal" },
+  },
+];
+
+const CONVERSATION_STARTERS = [
+  "I just need someone to listen without fixing anything.",
+  "I've been carrying a lot lately and feel overwhelmed.",
+  "Something happened today and I'm still processing it.",
+  "I feel stuck and don't quite know where to start.",
+] as const;
+
+const staggerStyle = (idx: number): CSSProperties =>
+  ({ "--stagger": `${idx * 45}ms` }) as CSSProperties;
 
 const SeekerDashboard = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const db = supabase as any;
+  const firstMessageRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string>("");
@@ -37,9 +116,14 @@ const SeekerDashboard = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [sessions, setSessions] = useState<FullSession[]>([]);
+  const [activeSession, setActiveSession] = useState<ActiveSession | null>(null);
   const [ratings, setRatings] = useState<RatingRow[]>([]);
   const [pendingRequest, setPendingRequest] = useState<{ id: string } | null>(null);
 
+  const [selectedCheckIn, setSelectedCheckIn] = useState<QuickCheckInOption | null>(null);
+  const [checkInState, setCheckInState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  const [topicFilter, setTopicFilter] = useState("");
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
   const [selectedLang, setSelectedLang] = useState("English");
   const [firstMessage, setFirstMessage] = useState("");
@@ -69,7 +153,7 @@ const SeekerDashboard = () => {
     setUserId(user.id);
     setEmail(user.email ?? "");
 
-    const [sessRes, ratingRes, pendingRes] = await Promise.all([
+    const [sessRes, activeSessRes, ratingRes, pendingRes] = await Promise.all([
       supabase
         .from("sessions")
         .select("id, created_at, status, timer_end_at, topic_snippet, seeker_id, listener_id")
@@ -77,6 +161,14 @@ const SeekerDashboard = () => {
         .eq("status", "ended")
         .order("created_at", { ascending: false })
         .limit(50),
+      supabase
+        .from("sessions")
+        .select("id, created_at, topic_snippet")
+        .eq("seeker_id", user.id)
+        .eq("status", "active")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
       supabase
         .from("session_ratings")
         .select("session_id, rating")
@@ -92,6 +184,7 @@ const SeekerDashboard = () => {
     ]);
 
     if (sessRes.data) setSessions(sessRes.data as any);
+    setActiveSession((activeSessRes.data as ActiveSession | null) ?? null);
     if (ratingRes.data) setRatings(ratingRes.data as RatingRow[]);
     if (pendingRes?.data) setPendingRequest({ id: (pendingRes.data as any).id });
     else setPendingRequest(null);
@@ -109,11 +202,49 @@ const SeekerDashboard = () => {
     navigate("/");
   };
 
+  const handleQuickCheckIn = async (option: QuickCheckInOption) => {
+    setSelectedCheckIn(option);
+    if (!userId) return;
+
+    setCheckInState("saving");
+    const { error } = await supabase.from("mood_logs").insert({
+      user_id: userId,
+      mood_label: option.label,
+      emotional_weather: option.weather,
+      energy_level: option.energy,
+    });
+
+    if (error) {
+      console.error("Failed to persist mood check-in:", error);
+      setCheckInState("error");
+      toast.error("Couldn't save your check-in right now.");
+      return;
+    }
+
+    setCheckInState("saved");
+  };
+
+  const handlePopulateStarter = (starterText: string) => {
+    setFirstMessage(starterText.slice(0, MAX_FIRST_MESSAGE));
+    const el = firstMessageRef.current;
+    if (el) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+      el.focus({ preventScroll: true });
+    }
+  };
+
   const toggleTopic = (topic: string) => {
     setSelectedTopics((prev) =>
       prev.includes(topic) ? prev.filter((x) => x !== topic) : [...prev, topic]
     );
   };
+
+  const filteredTopics = useMemo(() => {
+    const q = topicFilter.trim().toLowerCase();
+    if (!q) return allTopics;
+    return allTopics.filter((topic) => topic.toLowerCase().includes(q));
+  }, [topicFilter]);
 
   const canCreate =
     selectedTopics.length > 0 && firstMessage.trim().length > 0 && !pendingRequest;
@@ -172,15 +303,30 @@ const SeekerDashboard = () => {
   }, [sessions, ratings]);
 
   const resources = [
-    { title: "Anxiety Guide", desc: "Understanding and managing anxiety in daily life." },
-    { title: "Managing Stress", desc: "Simple techniques to reduce stress and find calm." },
-    { title: "Understanding Depression", desc: "What depression looks like and where to find help." },
+    {
+      title: "Grounding & Breathing",
+      desc: "A guided breathing pause to settle your nervous system in one minute.",
+      to: "/dashboard/breathe",
+      cta: "Breathe now →",
+    },
+    {
+      title: "Support Lines & Guides",
+      desc: "24/7 crisis lines, emotional support contacts, and community resources.",
+      to: "/recursos",
+      cta: "Open resources →",
+    },
+    {
+      title: "Informe Cor ad Cor 2026",
+      desc: "Understand risk factors, protective factors, and peer support in Uruguay.",
+      to: "/informe-2026",
+      cta: "Read report →",
+    },
   ];
 
   if (loading) {
     return (
       <div className="min-h-screen bg-background text-foreground">
-        <DashboardHeader role="SEEKER" email="" onLogout={() => {}} />
+        <DashboardHeader role="SEEKER" email="" onLogout={() => {}} onSettings={() => navigate("/settings")} />
         <main className="mx-auto w-full max-w-echo px-4 py-6 space-y-5">
           <Skeleton className="h-10 w-2/3" />
           <Skeleton className="h-64 w-full" />
@@ -195,7 +341,7 @@ const SeekerDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <DashboardHeader role="SEEKER" email={email} onLogout={handleLogout} />
+      <DashboardHeader role="SEEKER" email={email} onLogout={handleLogout} onSettings={() => navigate("/settings")} />
 
       <main className="flex-1 mx-auto w-full max-w-echo px-4 py-6">
         {loadError && (
@@ -209,7 +355,7 @@ const SeekerDashboard = () => {
 
         <div className="flex flex-col gap-6">
           {/* Greeting */}
-          <section className="flex flex-col gap-1">
+          <section className="echo-rise flex flex-col gap-1" style={staggerStyle(0)}>
             <p className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
               Welcome back
             </p>
@@ -218,8 +364,115 @@ const SeekerDashboard = () => {
             </h1>
           </section>
 
+          {/* Active session return banner */}
+          {activeSession && (
+            <section
+              style={staggerStyle(1)}
+              className="echo-rise rounded-2xl border border-primary/40 bg-primary text-primary-foreground px-5 py-4 flex items-center justify-between gap-4 flex-wrap"
+            >
+              <div className="flex items-start gap-3">
+                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary-foreground echo-pulse-dot" aria-hidden="true" />
+                <div>
+                  <h2 className="font-display italic text-[22px] leading-tight">
+                    You have a session in progress
+                  </h2>
+                  <p className="font-body text-[12px] opacity-85 mt-0.5">
+                    {activeSession.topic_snippet
+                      ? `Topic: ${activeSession.topic_snippet}`
+                      : `Started ${formatDate(activeSession.created_at)}`}
+                  </p>
+                </div>
+              </div>
+              <Link
+                to={`/chat/${activeSession.id}`}
+                className="echo-fade inline-flex items-center rounded-full bg-primary-foreground text-primary px-4 py-2 font-body text-[12px] font-medium hover:opacity-95 no-underline"
+              >
+                Return to active chat →
+              </Link>
+            </section>
+          )}
+
+          {/* Quick Check-In Strip */}
+          <section
+            style={staggerStyle(activeSession ? 2 : 1)}
+            className="echo-paper rounded-2xl border border-border/70 p-5 echo-rise"
+          >
+            <div className="flex items-baseline justify-between gap-3 flex-wrap mb-3">
+              <h2 className="font-display italic text-[22px] leading-tight text-foreground">
+                How does right now feel?
+              </h2>
+              {selectedCheckIn && (
+                <span className="inline-flex items-center gap-1 font-body text-[11px] text-muted-foreground">
+                  {checkInState === "saved" && <Check className="h-3 w-3 text-primary" aria-hidden="true" />}
+                  {checkInState === "saving"
+                    ? "Saving…"
+                    : checkInState === "saved"
+                      ? "Saved to Patterns"
+                      : checkInState === "error"
+                        ? "Not saved"
+                        : null}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {QUICK_CHECKINS.map((option) => {
+                const active = selectedCheckIn?.label === option.label;
+                return (
+                  <button
+                    key={option.label}
+                    type="button"
+                    onClick={() => void handleQuickCheckIn(option)}
+                    aria-pressed={active}
+                    className={cn(
+                      "echo-fade rounded-full border px-3.5 py-1.5 font-body text-[12px]",
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background/80 text-foreground hover:border-primary/40 hover:bg-muted/60"
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedCheckIn && (
+              <div className="mt-3.5 pt-3.5 border-t border-border/70 flex items-center justify-between gap-3 flex-wrap echo-fade">
+                <p className="font-body text-[12px] text-muted-foreground">
+                  {selectedCheckIn.note}
+                </p>
+                {selectedCheckIn.nextStep.kind === "link" ? (
+                  <Link
+                    to={selectedCheckIn.nextStep.to}
+                    className="echo-fade shrink-0 rounded-full border border-primary/35 bg-primary/10 px-3.5 py-1.5 font-body text-[11px] text-primary hover:bg-primary hover:text-primary-foreground no-underline"
+                  >
+                    {selectedCheckIn.nextStep.label}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handlePopulateStarter(
+                        selectedCheckIn.nextStep.kind === "starter"
+                          ? selectedCheckIn.nextStep.starterLine
+                          : ""
+                      )
+                    }
+                    className="echo-fade shrink-0 rounded-full border border-primary/35 bg-primary/10 px-3.5 py-1.5 font-body text-[11px] text-primary hover:bg-primary hover:text-primary-foreground"
+                  >
+                    {selectedCheckIn.nextStep.label}
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+
           {/* Quick stats */}
-          <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <section
+            style={staggerStyle(activeSession ? 3 : 2)}
+            className="echo-rise grid grid-cols-2 md:grid-cols-4 gap-3"
+          >
             <StatCard label="Sessions" value={stats.total} />
             <StatCard label="Avg rating" value={stats.avg} />
             <StatCard label="Listeners" value={stats.listeners} />
@@ -228,7 +481,10 @@ const SeekerDashboard = () => {
 
           <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
             {/* New session card */}
-            <section className="rounded-2xl border border-border bg-card/60 p-5 shadow-sm">
+            <section
+              style={staggerStyle(activeSession ? 4 : 3)}
+              className="echo-paper rounded-2xl border border-border/70 p-5 echo-rise"
+            >
               <div className="flex items-center justify-between mb-3">
                 <h2 className="font-display text-[22px] leading-tight">Start a new session</h2>
                 {pendingRequest && (
@@ -242,26 +498,65 @@ const SeekerDashboard = () => {
               </div>
 
               {/* Topics */}
-              <FieldLabel>What would you like to talk about?</FieldLabel>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <FieldLabel>What would you like to talk about?</FieldLabel>
+                {selectedTopics.length > 0 && (
+                  <span className="font-body text-[10px] text-primary tabular-nums mb-1.5">
+                    {selectedTopics.length} selected
+                  </span>
+                )}
+              </div>
+
+              <div className="relative mb-2">
+                <Search
+                  className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={topicFilter}
+                  onChange={(e) => setTopicFilter(e.target.value)}
+                  placeholder="Filter topics..."
+                  aria-label="Filter topics"
+                  className="w-full rounded-xl border border-border bg-background/80 pl-8 pr-8 py-1.5 font-body text-[12px] text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/60 focus:ring-2 focus:ring-ring/20 transition-colors"
+                />
+                {topicFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setTopicFilter("")}
+                    aria-label="Clear topic filter"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 font-body text-[13px] text-muted-foreground hover:text-foreground"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+
               <div className="flex flex-wrap gap-1.5 max-h-[140px] overflow-y-auto pr-1">
-                {allTopics.map((topic) => {
-                  const active = selectedTopics.includes(topic);
-                  return (
-                    <button
-                      key={topic}
-                      type="button"
-                      onClick={() => toggleTopic(topic)}
-                      className={cn(
-                        "font-body text-[11px] rounded-full border px-2.5 py-1 transition-colors duration-150",
-                        active
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-background border-border text-foreground hover:bg-muted"
-                      )}
-                    >
-                      {topic}
-                    </button>
-                  );
-                })}
+                {filteredTopics.length === 0 ? (
+                  <p className="font-body text-[12px] text-muted-foreground py-2">
+                    No topics match “{topicFilter}”. Try another word.
+                  </p>
+                ) : (
+                  filteredTopics.map((topic) => {
+                    const active = selectedTopics.includes(topic);
+                    return (
+                      <button
+                        key={topic}
+                        type="button"
+                        onClick={() => toggleTopic(topic)}
+                        className={cn(
+                          "font-body text-[11px] rounded-full border px-2.5 py-1 echo-fade",
+                          active
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "bg-background/80 border-border text-foreground hover:bg-muted"
+                        )}
+                      >
+                        {topic}
+                      </button>
+                    );
+                  })
+                )}
               </div>
 
               {/* Language */}
@@ -276,10 +571,10 @@ const SeekerDashboard = () => {
                         type="button"
                         onClick={() => setSelectedLang(lang)}
                         className={cn(
-                          "font-body text-[11px] rounded-full border px-2.5 py-1 transition-colors duration-150",
+                          "font-body text-[11px] rounded-full border px-2.5 py-1 echo-fade",
                           active
-                            ? "bg-foreground text-background border-foreground"
-                            : "bg-background border-border text-foreground hover:bg-muted"
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "bg-background/80 border-border text-foreground hover:bg-muted"
                         )}
                       >
                         {lang}
@@ -292,49 +587,85 @@ const SeekerDashboard = () => {
               {/* First message */}
               <div className="mt-4">
                 <FieldLabel>Your first message</FieldLabel>
+                <div className="mb-2">
+                  <p className="font-body text-[11px] text-muted-foreground mb-1.5">
+                    Need a starting line?
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CONVERSATION_STARTERS.map((starter) => {
+                      const active = firstMessage === starter;
+                      return (
+                        <button
+                          key={starter}
+                          type="button"
+                          onClick={() => {
+                            setFirstMessage(starter);
+                            firstMessageRef.current?.focus();
+                          }}
+                          className={cn(
+                            "echo-fade font-body text-[11px] text-left rounded-full border px-2.5 py-1",
+                            active
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border bg-background/80 text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                          )}
+                        >
+                          “{starter}”
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <div className="relative">
                   <textarea
+                    ref={firstMessageRef}
                     value={firstMessage}
                     onChange={(e) => {
                       if (e.target.value.length <= MAX_FIRST_MESSAGE) setFirstMessage(e.target.value);
                     }}
                     placeholder="Start here. Your first message will be shown to a Listener who chooses to accept your session."
-                    className="w-full rounded-xl border border-border bg-background px-3 py-3 font-body text-[13px] text-foreground placeholder:text-muted-foreground placeholder:italic outline-none resize-none focus:border-primary/60 focus:ring-2 focus:ring-ring/20 transition"
+                    className="w-full rounded-xl border border-border bg-background/80 px-3 py-3 font-body text-[13px] text-foreground placeholder:text-muted-foreground placeholder:italic outline-none resize-none focus:border-primary/60 focus:ring-2 focus:ring-ring/20 transition-colors"
                     rows={4}
                   />
-                  <span className="absolute bottom-2 right-3 font-body text-[10px] text-muted-foreground">
+                  <span className="absolute bottom-2 right-3 font-body text-[10px] tabular-nums text-muted-foreground">
                     {firstMessage.length}/{MAX_FIRST_MESSAGE}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center gap-3">
+              <div className="mt-4 flex flex-wrap items-center gap-3">
                 <EchoButton
                   variant="solid"
                   size="md"
                   onClick={handleCreateSession}
                   disabled={!canCreate || creating}
+                  className="rounded-full px-5"
                 >
                   {creating ? "Finding a Listener…" : pendingRequest ? "Request already pending" : "Find a Listener"}
                 </EchoButton>
-                <Link to="/aura">
-                  <EchoButton variant="ghost" size="md">{t("dashboard.talkToAura")}</EchoButton>
-                </Link>
+                <EchoButton variant="ghost" size="md" onClick={() => navigate("/aura")} className="rounded-full">
+                  {t("dashboard.talkToAura")}
+                </EchoButton>
               </div>
             </section>
 
             {/* Shared feature nav */}
-            <section className="rounded-2xl border border-border bg-card/60 p-5 shadow-sm">
+            <section
+              style={staggerStyle(activeSession ? 5 : 4)}
+              className="echo-paper rounded-2xl border border-border/70 p-5 echo-rise h-fit"
+            >
               <h2 className="font-display text-[22px] leading-tight mb-3">Your space</h2>
               <SharedFeatureNav />
             </section>
           </div>
 
           {/* Past sessions */}
-          <section className="rounded-2xl border border-border bg-card/60 p-5 shadow-sm">
+          <section
+            style={staggerStyle(activeSession ? 6 : 5)}
+            className="echo-paper rounded-2xl border border-border/70 p-5 echo-rise"
+          >
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display text-[22px] leading-tight">Past Sessions</h2>
-              <span className="font-body text-[11px] text-muted-foreground">
+              <span className="font-body text-[11px] tabular-nums text-muted-foreground">
                 {sessions.length} total
               </span>
             </div>
@@ -379,20 +710,29 @@ const SeekerDashboard = () => {
           </section>
 
           {/* Resources */}
-          <section className="rounded-2xl border border-border bg-card/60 p-5 shadow-sm">
-            <h2 className="font-display text-[22px] leading-tight mb-3">Helpful Resources</h2>
+          <section
+            style={staggerStyle(activeSession ? 7 : 6)}
+            className="echo-paper rounded-2xl border border-border/70 p-5 echo-rise"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-display text-[22px] leading-tight">Helpful Resources</h2>
+              <Link to="/recursos" className="font-body text-[11px] text-muted-foreground hover:text-foreground underline">
+                All resources →
+              </Link>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {resources.map((r) => (
-                <div
+                <Link
                   key={r.title}
-                  className="rounded-xl border border-border bg-background/60 p-4 flex flex-col justify-between min-h-[110px] hover:bg-muted/50 transition-colors"
+                  to={r.to}
+                  className="rounded-xl border border-border bg-background/60 p-4 flex flex-col justify-between min-h-[110px] hover:bg-muted/50 transition-colors no-underline echo-fade"
                 >
                   <div>
-                    <p className="font-display text-[18px] leading-tight">{r.title}</p>
+                    <p className="font-display text-[18px] leading-tight text-foreground">{r.title}</p>
                     <p className="font-body text-[12px] text-muted-foreground mt-1">{r.desc}</p>
                   </div>
-                  <p className="font-body text-[11px] text-primary mt-3 underline cursor-pointer">Read →</p>
-                </div>
+                  <p className="font-body text-[11px] text-primary mt-3 underline">{r.cta}</p>
+                </Link>
               ))}
             </div>
           </section>
@@ -406,7 +746,17 @@ const SeekerDashboard = () => {
 
 /* ───────── Subcomponents ───────── */
 
-function DashboardHeader({ role, email, onLogout }: { role: string; email: string; onLogout: () => void }) {
+function DashboardHeader({
+  role,
+  email,
+  onLogout,
+  onSettings,
+}: {
+  role: string;
+  email: string;
+  onLogout: () => void;
+  onSettings: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <header className="border-b border-border bg-background/80 backdrop-blur sticky top-0 z-30">
@@ -421,9 +771,7 @@ function DashboardHeader({ role, email, onLogout }: { role: string; email: strin
               {email}
             </span>
           )}
-          <Link to="/settings">
-            <EchoButton variant="outline" size="sm">{t("nav.settings")}</EchoButton>
-          </Link>
+          <EchoButton variant="outline" size="sm" onClick={onSettings}>{t("nav.settings")}</EchoButton>
           <EchoButton variant="ghost" size="sm" onClick={onLogout}>
             {t("nav.logout")}
           </EchoButton>
@@ -448,9 +796,9 @@ function DashboardFooter() {
 
 function StatCard({ label, value, small }: { label: string; value: string | number; small?: boolean }) {
   return (
-    <div className="rounded-xl border border-border bg-card/60 p-4 shadow-sm">
+    <div className="echo-paper rounded-xl border border-border/70 p-4">
       <p className="font-body text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className={cn("font-display leading-none mt-2", small ? "text-[18px]" : "text-[28px]")}>
+      <p className={cn("font-display tabular-nums leading-none mt-2", small ? "text-[18px]" : "text-[28px]")}>
         {value}
       </p>
     </div>
@@ -475,7 +823,7 @@ function EmptyState({ title, body }: { title: string; body: string }) {
 }
 
 function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("rounded-xl bg-muted/60 animate-pulse", className)} />;
+  return <div className={cn("rounded-xl bg-muted/60 echo-shimmer", className)} />;
 }
 
 export default SeekerDashboard;

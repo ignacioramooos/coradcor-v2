@@ -14,7 +14,7 @@ const MAX_CHARS = 1000;
 export const ChatInput = ({ input, setInput, sending, onSend, isFocusMode }: ChatInputProps) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Auto-focus on mount, after send, and after stream completes.
+  // Auto-focus on mount and after send completes.
   useEffect(() => {
     textareaRef.current?.focus();
   }, []);
@@ -52,17 +52,18 @@ export const ChatInput = ({ input, setInput, sending, onSend, isFocusMode }: Cha
     el.style.height = Math.min(el.scrollHeight, maxHeight) + "px";
   };
 
-  const borderColor = isFocusMode ? "border-background/30" : "border-border";
-  const textColor = isFocusMode ? "text-background" : "text-foreground";
-  const mutedColor = isFocusMode ? "text-background/40" : "text-muted-foreground";
-  const surface = isFocusMode ? "bg-transparent" : "bg-card/60";
-
   const canSend = !sending && input.trim().length > 0;
 
   return (
-    <div className={`border-t ${borderColor} flex-shrink-0 ${isFocusMode ? "" : "bg-background/60 backdrop-blur-sm"}`}>
+    <div
+      className={`border-t flex-shrink-0 ${
+        isFocusMode
+          ? "border-background/20 bg-foreground"
+          : "border-border bg-background/85 backdrop-blur-sm"
+      }`}
+    >
       {/* Toolbar + char counter */}
-      <div className="mx-auto w-full max-w-echo flex items-center justify-between px-3 pt-2">
+      <div className="mx-auto w-full max-w-echo flex items-center justify-between px-3 pt-2 pb-1">
         <div className="flex items-center gap-1">
           {[
             { fn: () => insertFormat("**", "**"), icon: <Bold size={12} />, title: "Bold" },
@@ -73,21 +74,34 @@ export const ChatInput = ({ input, setInput, sending, onSend, isFocusMode }: Cha
               key={btn.title}
               onClick={btn.fn}
               type="button"
-              className={`rounded-md p-1.5 ${mutedColor} hover:bg-muted hover:${textColor} echo-fade font-body text-[11px]`}
+              aria-label={btn.title}
               title={btn.title}
+              className={`rounded-full p-1.5 echo-fade font-body text-[11px] ${
+                isFocusMode
+                  ? "text-background/60 hover:bg-background/10 hover:text-background"
+                  : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+              }`}
             >
               {btn.icon}
             </button>
           ))}
         </div>
-        <span className={`font-body text-[10px] ${mutedColor}`}>
+        <span
+          className={`font-body text-[10px] tabular-nums ${
+            isFocusMode ? "text-background/50" : "text-muted-foreground"
+          }`}
+        >
           {input.length} / {MAX_CHARS}
         </span>
       </div>
 
       <div className="mx-auto w-full max-w-echo flex items-end gap-2 px-3 pb-3">
         <div
-          className={`flex-1 rounded-2xl border ${borderColor} ${surface} px-3 py-1.5 focus-within:border-primary/60 focus-within:shadow-sm transition-colors`}
+          className={`flex-1 rounded-2xl border px-3.5 py-1.5 transition-colors duration-150 ${
+            isFocusMode
+              ? "border-background/30 bg-background/5 focus-within:border-background/60"
+              : "echo-paper border-border/80 focus-within:border-primary/60 shadow-sm"
+          }`}
         >
           <textarea
             ref={textareaRef}
@@ -99,10 +113,15 @@ export const ChatInput = ({ input, setInput, sending, onSend, isFocusMode }: Cha
                 if (canSend) onSend();
               }
             }}
+            aria-label="Message input"
             placeholder="Type a message…"
             rows={1}
             disabled={sending}
-            className={`w-full bg-transparent py-1.5 font-body text-[13px] leading-relaxed tracking-wide ${textColor} outline-none resize-none placeholder:${mutedColor}`}
+            className={`w-full bg-transparent py-1.5 font-body text-[13px] leading-relaxed tracking-wide outline-none resize-none ${
+              isFocusMode
+                ? "text-background placeholder:text-background/45"
+                : "text-foreground placeholder:text-muted-foreground"
+            }`}
           />
         </div>
         <button
@@ -110,10 +129,14 @@ export const ChatInput = ({ input, setInput, sending, onSend, isFocusMode }: Cha
           onClick={onSend}
           disabled={!canSend}
           aria-label="Send message"
-          className={`shrink-0 mb-0.5 h-10 w-10 rounded-full flex items-center justify-center transition-all ${
+          className={`shrink-0 mb-0.5 h-10 w-10 rounded-full flex items-center justify-center echo-fade ${
             canSend
-              ? "bg-primary text-primary-foreground hover:opacity-90 shadow-sm"
-              : "bg-muted text-muted-foreground opacity-50 cursor-not-allowed"
+              ? isFocusMode
+                ? "bg-background text-foreground hover:opacity-90 shadow-sm"
+                : "bg-primary text-primary-foreground hover:opacity-90 shadow-sm"
+              : isFocusMode
+                ? "bg-background/15 text-background/40 cursor-not-allowed"
+                : "bg-muted text-muted-foreground opacity-50 cursor-not-allowed"
           }`}
         >
           <Send size={15} />

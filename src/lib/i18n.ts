@@ -17,7 +17,14 @@ function detectLanguage(): string {
 }
 
 // Check localStorage for user preference
-const storedLang = localStorage.getItem("echo-language");
+let storedLang: string | null = null;
+try {
+  storedLang = typeof localStorage !== "undefined" && typeof localStorage.getItem === "function"
+    ? localStorage.getItem("echo-language")
+    : null;
+} catch {
+  storedLang = null;
+}
 const initialLang = storedLang || detectLanguage();
 
 i18n.use(initReactI18next).init({
@@ -47,7 +54,13 @@ export const LANGUAGE_OPTIONS = [
 
 export function changeLanguage(lang: string) {
   i18n.changeLanguage(lang);
-  localStorage.setItem("echo-language", lang);
+  try {
+    if (typeof localStorage !== "undefined" && typeof localStorage.setItem === "function") {
+      localStorage.setItem("echo-language", lang);
+    }
+  } catch {
+    // ignore storage errors
+  }
   // Set dir for RTL languages
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
 }

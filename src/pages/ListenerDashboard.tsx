@@ -1,10 +1,13 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, type CSSProperties } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { Award, ChevronDown, ChevronUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EchoLogo } from "@/components/echo/EchoLogo";
 import { EchoButton } from "@/components/echo/EchoButton";
 import SharedFeatureNav from "@/components/echo/SharedFeatureNav";
+import CertificateGenerator from "@/components/echo/formation/CertificateGenerator";
+import { MAX_POINTS } from "@/components/echo/formation/formationContent";
 import { cn } from "@/lib/utils";
 
 interface FullSession {
@@ -27,7 +30,44 @@ interface FormationStep {
   current_score: number | null;
 }
 
+interface WarmupPrompt {
+  skill: string;
+  prompt: string;
+  example: string;
+}
+
 const TOTAL_FORMATION_STEPS = 9;
+
+const WARMUP_PROMPTS: readonly WarmupPrompt[] = [
+  {
+    skill: "Affective Reflection",
+    prompt: "Mirror back both the content and the emotional weight in your own words before asking anything else.",
+    example: "“It sounds like carrying that deadline alongside family tension has left you feeling stretched thin.”",
+  },
+  {
+    skill: "Open Questions",
+    prompt: "Trade closed yes/no questions for gentle invitations that let the Seeker steer where the conversation goes.",
+    example: "“What part of all this feels heaviest to sit with right now?”",
+  },
+  {
+    skill: "Holding Silence",
+    prompt: "You don’t need to rush in with advice or fill every pause. Steady presence gives people room to hear themselves.",
+    example: "Wait a breath before replying — let the Seeker decide what feels most important to say next.",
+  },
+  {
+    skill: "Labeling Emotions",
+    prompt: "Name the feeling beneath the story softly and tentatively, leaving space for the Seeker to clarify or reshape it.",
+    example: "“I wonder if there’s some grief or disappointment mixed into all of that?”",
+  },
+  {
+    skill: "Strengths Spotting",
+    prompt: "Notice the quiet honesty, care, or persistence already present inside what the Seeker chose to share.",
+    example: "“It takes real courage to admit how exhausted you feel and still reach out for support tonight.”",
+  },
+];
+
+const staggerStyle = (idx: number): CSSProperties =>
+  ({ "--stagger": `${idx * 45}ms` }) as CSSProperties;
 
 const ListenerDashboard = () => {
   const navigate = useNavigate();
@@ -36,13 +76,16 @@ const ListenerDashboard = () => {
 
   const [email, setEmail] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
+  const [listenerName, setListenerName] = useState("Certified Listener");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [certified, setCertified] = useState(false);
   const [certifiedAt, setCertifiedAt] = useState<string | null>(null);
+  const [showCertificate, setShowCertificate] = useState(false);
   const [waitingCount, setWaitingCount] = useState(0);
   const [formationProgress, setFormationProgress] = useState<FormationStep | null>(null);
+  const [warmupIndex, setWarmupIndex] = useState(0);
 
   const [sessions, setSessions] = useState<FullSession[]>([]);
   const [ratings, setRatings] = useState<RatingRow[]>([]);
@@ -54,7 +97,7 @@ const ListenerDashboard = () => {
 
     const { data: profile, error: profileError } = await supabase
       .from("listener_profiles")
-      .select("id")
+      .select("id, first_name, last_name, username")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -68,8 +111,25 @@ const ListenerDashboard = () => {
       return;
     }
 
+    const userEmail = user.email ?? "";
+    const profileRow = profile as {
+      id: string;
+      first_name?: string | null;
+      last_name?: string | null;
+      username?: string | null;
+    };
+    const computedName =
+      [profileRow.first_name, profileRow.last_name]
+        .filter(Boolean)
+        .join(" ")
+        .trim() ||
+      profileRow.username ||
+      userEmail.split("@")[0] ||
+      "Certified Listener";
+
     setUserId(user.id);
-    setEmail(user.email ?? "");
+    setEmail(userEmail);
+    setListenerName(computedName);
 
     const [progressRes, waitingRes, sessRes, ratingRes] = await Promise.all([
       supabase
@@ -95,7 +155,7 @@ const ListenerDashboard = () => {
     ]);
 
     const progress = progressRes.data as any;
-    if (progress?.bot_passed) {
+    if (progress?.bot_passed || progress?.badge_earned_at) {
       setCertified(true);
       setCertifiedAt(progress.badge_earned_at);
     } else {
@@ -149,7 +209,7 @@ const ListenerDashboard = () => {
   const formatDate = (ts: string) =>
     new Date(ts).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
 
-  const { thisWeek, lastWeek, weekDiff, positivePercent, relevantRatings, ratingMap } = useMemo(() => {
+  const { thisWeek, lastWeek, weekDiff, positivePercent, relevantRatings, ratingMap, peopleHeard } = useMemo(() => {
     const now = new Date();
     const startThis = new Date(now);
     startThis.setDate(now.getDate() - now.getDay());
@@ -175,13 +235,14 @@ const ListenerDashboard = () => {
       relevantRatings: relevant,
       positivePercent: pct,
       ratingMap: new Map(ratings.map((r) => [r.session_id, r.rating])),
+      peopleHeard: new Set(sessions.map((s) => s.seeker_id)).size,
     };
   }, [sessions, ratings]);
 
   if (loading) {
     return (
       <div className="min-h-screen bg-background text-foreground">
-        <Header role="LISTENER" email="" onLogout={() => {}} />
+        <Header role="LISTENER" email="" onLogout={() => {}} onSettings={() => navigate("/settings")} />
         <main className="mx-auto w-full max-w-echo px-4 py-6 space-y-5">
           <Skeleton className="h-12 w-1/2" />
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -195,10 +256,12 @@ const ListenerDashboard = () => {
   }
 
   const stepsDone = formationProgress?.steps_completed.length ?? 0;
+  const currentWarmup = WARMUP_PROMPTS[warmupIndex];
+  const certificateScore = formationProgress?.current_score ?? MAX_POINTS;
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <Header role="LISTENER" email={email} onLogout={handleLogout} />
+      <Header role="LISTENER" email={email} onLogout={handleLogout} onSettings={() => navigate("/settings")} />
 
       <main className="flex-1 mx-auto w-full max-w-echo px-4 py-6">
         {loadError && (
@@ -212,7 +275,7 @@ const ListenerDashboard = () => {
 
         <div className="flex flex-col gap-6">
           {/* Greeting + status */}
-          <section className="flex flex-col gap-1">
+          <section className="echo-rise flex flex-col gap-1" style={staggerStyle(0)}>
             <p className="font-body text-[11px] uppercase tracking-widest text-muted-foreground">
               Ready to listen
             </p>
@@ -237,30 +300,83 @@ const ListenerDashboard = () => {
             </div>
           </section>
 
-          {/* Certification banner */}
-          {!certified && (
-            <div className="rounded-2xl border border-primary/30 bg-primary/5 px-5 py-4 flex items-center justify-between gap-4 flex-wrap">
+          {/* Active Listening Certificate Card OR Formation banner */}
+          {certified ? (
+            <section
+              style={staggerStyle(1)}
+              className="echo-paper rounded-2xl border border-primary/25 p-5 echo-rise"
+            >
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 h-9 w-9 shrink-0 rounded-xl border border-primary/30 bg-primary/10 text-primary flex items-center justify-center">
+                    <Award className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="font-display italic text-[24px] leading-tight text-foreground">
+                      Your Active Listening Certificate
+                    </h2>
+                    <p className="font-body text-[12px] text-muted-foreground mt-1 tabular-nums">
+                      Issued to <span className="text-foreground">{listenerName}</span> · {certificateScore}/{MAX_POINTS} pts
+                      {certifiedAt ? ` · ${formatDate(certifiedAt)}` : ""}
+                    </p>
+                  </div>
+                </div>
+
+                <EchoButton
+                  variant={showCertificate ? "outline" : "solid"}
+                  size="sm"
+                  onClick={() => setShowCertificate((v) => !v)}
+                  aria-expanded={showCertificate}
+                  className="echo-fade rounded-full px-4 inline-flex items-center gap-1.5"
+                >
+                  <span>{showCertificate ? "Hide certificate" : "View & download certificate"}</span>
+                  {showCertificate ? (
+                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </EchoButton>
+              </div>
+
+              {showCertificate && userId && (
+                <div className="mt-5 pt-5 border-t border-border/80 echo-scale-in">
+                  <CertificateGenerator
+                    userId={userId}
+                    defaultName={listenerName}
+                    score={certificateScore}
+                    maxPoints={MAX_POINTS}
+                    certifiedAt={certifiedAt}
+                  />
+                </div>
+              )}
+            </section>
+          ) : (
+            <div
+              style={staggerStyle(1)}
+              className="echo-rise rounded-2xl border border-primary/30 bg-primary/5 px-5 py-4 flex items-center justify-between gap-4 flex-wrap"
+            >
               <div>
-                <p className="font-display text-[20px] leading-tight">Complete your formation</p>
+                <p className="font-display italic text-[22px] leading-tight">Complete your formation</p>
                 <p className="font-body text-[12px] text-muted-foreground mt-0.5">
-                  {stepsDone}/{TOTAL_FORMATION_STEPS} steps completed.
+                  {stepsDone}/{TOTAL_FORMATION_STEPS} steps completed — finish all 9 steps to unlock your downloadable{" "}
+                  <span className="text-foreground">● Cor ad Cor Active Listening Certificate</span>.
                 </p>
               </div>
-              <Link to="/formation">
-                <EchoButton variant="solid" size="md">Continue formation →</EchoButton>
-              </Link>
+              <EchoButton variant="solid" size="md" onClick={() => navigate("/formation")} className="rounded-full px-5">
+                Continue formation →
+              </EchoButton>
             </div>
           )}
 
           {/* Stats */}
-          <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <section style={staggerStyle(2)} className="echo-rise grid grid-cols-2 md:grid-cols-4 gap-3">
             <StatCard
               label="This week"
               value={thisWeek}
               sub={`vs ${lastWeek} last week ${weekDiff > 0 ? "↑" : weekDiff < 0 ? "↓" : "—"}`}
             />
             <StatCard label="Total supported" value={sessions.length} />
-            <StatCard label="Avg duration" value="—" />
+            <StatCard label="People heard" value={peopleHeard} />
             <StatCard
               label="Positive ratings"
               value={relevantRatings.length > 0 ? `${positivePercent}%` : "—"}
@@ -268,43 +384,90 @@ const ListenerDashboard = () => {
           </section>
 
           <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-            {/* Listen CTA */}
-            <section className="rounded-2xl border border-border bg-card/60 p-5 shadow-sm flex flex-col gap-3">
-              <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div>
-                  <h2 className="font-display text-[24px] leading-tight">
-                    {waitingCount === 0 ? "No one is waiting." : `${waitingCount} ${waitingCount === 1 ? "person" : "people"} waiting`}
-                  </h2>
-                  <p className="font-body text-[12px] text-muted-foreground mt-1">
-                    {waitingCount === 0
-                      ? "Stay close. The queue updates in real time."
-                      : "Open the queue to accept a session."}
-                  </p>
+            <div className="flex flex-col gap-5">
+              {/* Listen CTA */}
+              <section
+                style={staggerStyle(3)}
+                className="echo-paper rounded-2xl border border-border/70 p-5 echo-rise flex flex-col gap-3"
+              >
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div>
+                    <h2 className="font-display text-[24px] leading-tight">
+                      {waitingCount === 0 ? "No one is waiting." : `${waitingCount} ${waitingCount === 1 ? "person" : "people"} waiting`}
+                    </h2>
+                    <p className="font-body text-[12px] text-muted-foreground mt-1">
+                      {waitingCount === 0
+                        ? "Stay close. The queue updates in real time."
+                        : "Open the queue to accept a session."}
+                    </p>
+                  </div>
+                  <span className={cn(
+                    "font-body text-[10px] uppercase tracking-widest rounded-full px-2.5 py-0.5 border inline-flex items-center gap-1.5",
+                    waitingCount > 0
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-border bg-muted text-muted-foreground"
+                  )}>
+                    {waitingCount > 0 && <span className="h-1.5 w-1.5 rounded-full bg-primary echo-pulse-dot" />}
+                    live
+                  </span>
                 </div>
-                <span className={cn(
-                  "font-body text-[10px] uppercase tracking-widest rounded-full px-2 py-0.5 border",
-                  waitingCount > 0
-                    ? "border-primary/40 bg-primary/10 text-primary"
-                    : "border-border bg-muted text-muted-foreground"
-                )}>
-                  live
-                </span>
-              </div>
 
-              <div className="flex flex-wrap items-center gap-3 mt-1">
-                <Link to="/listen">
-                  <EchoButton variant="solid" size="md" disabled={!certified}>
+                <div className="flex flex-wrap items-center gap-3 mt-1">
+                  <EchoButton variant="solid" size="md" disabled={!certified} onClick={() => navigate("/listen")} className="rounded-full px-5">
                     {t("dashboard.openQueue")}
                   </EchoButton>
-                </Link>
-                <Link to="/dashboard/breathe">
-                  <EchoButton variant="ghost" size="md">Take a minute first</EchoButton>
-                </Link>
-              </div>
-            </section>
+                  <EchoButton variant="ghost" size="md" onClick={() => navigate("/dashboard/breathe")} className="rounded-full">
+                    Take a minute first
+                  </EchoButton>
+                </div>
+              </section>
+
+              {/* Before You Listen — Active Listening Practice Warm-Up Card */}
+              <section
+                style={staggerStyle(4)}
+                className="echo-paper rounded-2xl border border-border/70 p-5 echo-rise flex flex-col gap-3"
+              >
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <h2 className="font-display italic text-[22px] leading-tight text-foreground">
+                    Before You Listen — Active Listening Practice
+                  </h2>
+                  <span className="font-body text-[10px] uppercase tracking-wider rounded-full border border-primary/30 bg-primary/10 text-primary px-2.5 py-0.5 tabular-nums">
+                    {warmupIndex + 1}/{WARMUP_PROMPTS.length} · {currentWarmup.skill}
+                  </span>
+                </div>
+
+                <p className="font-body text-[13px] leading-relaxed text-foreground">
+                  {currentWarmup.prompt}
+                </p>
+
+                <blockquote className="rounded-xl border border-border/80 bg-background/70 px-3.5 py-2.5 font-body text-[12px] italic leading-relaxed text-muted-foreground">
+                  {currentWarmup.example}
+                </blockquote>
+
+                <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
+                  <EchoButton
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setWarmupIndex((i) => (i + 1) % WARMUP_PROMPTS.length)}
+                    className="echo-fade rounded-full px-4"
+                  >
+                    Next reminder ↺
+                  </EchoButton>
+                  <Link
+                    to="/formation"
+                    className="font-body text-[11px] text-primary hover:underline echo-fade"
+                  >
+                    Review formation →
+                  </Link>
+                </div>
+              </section>
+            </div>
 
             {/* Shared features */}
-            <section className="rounded-2xl border border-border bg-card/60 p-5 shadow-sm">
+            <section
+              style={staggerStyle(4)}
+              className="echo-paper rounded-2xl border border-border/70 p-5 echo-rise h-fit"
+            >
               <h2 className="font-display text-[22px] leading-tight mb-3">Your space</h2>
               <SharedFeatureNav />
             </section>
@@ -312,17 +475,20 @@ const ListenerDashboard = () => {
 
           {/* Formation progress */}
           {!certified && formationProgress && (
-            <section className="rounded-2xl border border-border bg-card/60 p-5 shadow-sm">
+            <section
+              style={staggerStyle(5)}
+              className="echo-paper rounded-2xl border border-border/70 p-5 echo-rise"
+            >
               <div className="flex items-center justify-between mb-3">
                 <h2 className="font-display text-[22px] leading-tight">Formation progress</h2>
-                <span className="font-body text-[11px] text-muted-foreground">
+                <span className="font-body text-[11px] tabular-nums text-muted-foreground">
                   {stepsDone}/{TOTAL_FORMATION_STEPS}
                 </span>
               </div>
               <div className="h-2 rounded-full bg-muted overflow-hidden">
                 <div
-                  className="h-full bg-primary transition-all duration-500"
-                  style={{ width: `${(stepsDone / TOTAL_FORMATION_STEPS) * 100}%` }}
+                  className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-200 ease-echo-out"
+                  style={{ transform: `scaleX(${Math.min(1, stepsDone / TOTAL_FORMATION_STEPS)})` }}
                 />
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -344,18 +510,21 @@ const ListenerDashboard = () => {
                 })}
               </div>
               <div className="mt-4">
-                <Link to="/formation">
-                  <EchoButton variant="outline" size="sm">Continue formation</EchoButton>
-                </Link>
+                <EchoButton variant="outline" size="sm" onClick={() => navigate("/formation")} className="rounded-full px-4">
+                  Continue formation
+                </EchoButton>
               </div>
             </section>
           )}
 
           {/* Recent sessions */}
-          <section className="rounded-2xl border border-border bg-card/60 p-5 shadow-sm">
+          <section
+            style={staggerStyle(certified ? 5 : 6)}
+            className="echo-paper rounded-2xl border border-border/70 p-5 echo-rise"
+          >
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display text-[22px] leading-tight">Recent sessions</h2>
-              <span className="font-body text-[11px] text-muted-foreground">
+              <span className="font-body text-[11px] tabular-nums text-muted-foreground">
                 {sessions.length} total
               </span>
             </div>
@@ -404,7 +573,17 @@ const ListenerDashboard = () => {
 
 /* ───────── Subcomponents ───────── */
 
-function Header({ role, email, onLogout }: { role: string; email: string; onLogout: () => void }) {
+function Header({
+  role,
+  email,
+  onLogout,
+  onSettings,
+}: {
+  role: string;
+  email: string;
+  onLogout: () => void;
+  onSettings: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <header className="border-b border-border bg-background/80 backdrop-blur sticky top-0 z-30">
@@ -419,9 +598,7 @@ function Header({ role, email, onLogout }: { role: string; email: string; onLogo
               {email}
             </span>
           )}
-          <Link to="/settings">
-            <EchoButton variant="outline" size="sm">{t("nav.settings")}</EchoButton>
-          </Link>
+          <EchoButton variant="outline" size="sm" onClick={onSettings}>{t("nav.settings")}</EchoButton>
           <EchoButton variant="ghost" size="sm" onClick={onLogout}>
             {t("nav.logout")}
           </EchoButton>
@@ -446,9 +623,9 @@ function Footer() {
 
 function StatCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-card/60 p-4 shadow-sm">
+    <div className="echo-paper rounded-xl border border-border/70 p-4">
       <p className="font-body text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className="font-display text-[28px] leading-none mt-2">{value}</p>
+      <p className="font-display tabular-nums text-[28px] leading-none mt-2">{value}</p>
       {sub && <p className="font-body text-[10px] text-muted-foreground mt-1">{sub}</p>}
     </div>
   );
@@ -464,7 +641,7 @@ function EmptyState({ title, body }: { title: string; body: string }) {
 }
 
 function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("rounded-xl bg-muted/60 animate-pulse", className)} />;
+  return <div className={cn("rounded-xl bg-muted/60 echo-shimmer", className)} />;
 }
 
 export default ListenerDashboard;

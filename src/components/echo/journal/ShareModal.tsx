@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -20,6 +22,7 @@ interface ListenerInfo {
 }
 
 const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: ShareModalProps) => {
+  const navigate = useNavigate();
   const [step, setStep] = useState<1 | 2>(1);
   const [shareType, setShareType] = useState<ShareType | null>(null);
   const [fragment, setFragment] = useState("");
@@ -28,7 +31,9 @@ const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: Sha
   const [sent, setSent] = useState(false);
   const [listener, setListener] = useState<ListenerInfo | null>(null);
   const [listenerLoading, setListenerLoading] = useState(false);
-  const [shareMode, setShareMode] = useState<"before_session" | "without_session">("before_session");
+  const [shareMode, setShareMode] = useState<"before_session" | "without_session">(
+    "before_session"
+  );
 
   // Reset on open
   useEffect(() => {
@@ -46,8 +51,13 @@ const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: Sha
     if (!open) return;
     const loadListener = async () => {
       setListenerLoading(true);
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setListenerLoading(false); return; }
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        setListenerLoading(false);
+        return;
+      }
 
       // Find the most recent active session with a listener for this seeker
       const { data: sessions } = await supabase
@@ -100,10 +110,14 @@ const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: Sha
   };
 
   const handleSend = async () => {
-    if (!fragment.trim()) return;
+    if (!fragment.trim() || !shareType) return;
     setSending(true);
 
-    const updatePayload: Record<string, any> = {
+    const updatePayload: {
+      visibility: ShareType;
+      shared_fragment: string;
+      listener_id?: string;
+    } = {
       visibility: shareType,
       shared_fragment: fragment.trim(),
     };
@@ -112,10 +126,19 @@ const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: Sha
       updatePayload.listener_id = listener.user_id;
     }
 
-    const { error } = await supabase
+    let { error } = await supabase
       .from("journal_entries")
-      .update(updatePayload as any)
+      .update(updatePayload)
       .eq("id", entryId);
+
+    if (error) {
+      // Fallback if enum/column update isn't available yet
+      const fallback = await supabase
+        .from("journal_entries")
+        .update({ visibility: "shared" })
+        .eq("id", entryId);
+      error = fallback.error;
+    }
 
     setSending(false);
 
@@ -135,28 +158,33 @@ const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: Sha
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border border-foreground p-0 max-w-md [&>button]:hidden">
+      <DialogContent className="echo-paper rounded-2xl border border-border p-0 max-w-md shadow-xl [&>button]:hidden">
         {/* Close button */}
         <button
+          type="button"
           onClick={() => onOpenChange(false)}
-          className="absolute top-4 right-4 font-body text-[14px] text-muted-foreground hover:text-foreground transition-colors duration-150"
+          aria-label="Close share dialog"
+          className="absolute top-4 right-4 rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted/60 echo-fade"
         >
-          ×
+          <X size={15} />
         </button>
 
-        <div className="p-6">
+        <div className="p-6 sm:p-7">
           {sent ? (
-            <div className="animate-in fade-in duration-150 py-8 text-center">
-              <p className="font-body text-[13px] text-foreground">Shared.</p>
+            <div className="echo-rise py-10 text-center">
+              <p className="font-display italic text-[24px] text-foreground">Shared.</p>
+              <p className="font-body text-[12px] text-muted-foreground mt-1.5">
+                Only the piece you chose was shared.
+              </p>
             </div>
           ) : step === 1 ? (
             /* Step 1 — Choose what to share */
-            <div className="animate-in fade-in duration-150">
-              <h2 className="font-display italic text-[18px] text-foreground mb-6">
+            <div className="echo-rise">
+              <h2 className="font-display italic text-[22px] text-foreground mb-5">
                 What do you want to share?
               </h2>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2.5">
                 {[
                   { type: "shared_full" as ShareType, label: "The full entry" },
                   { type: "shared_summary" as ShareType, label: "A summary" },
@@ -164,9 +192,10 @@ const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: Sha
                 ].map((opt) => (
                   <button
                     key={opt.type}
+                    type="button"
                     onClick={() => selectType(opt.type)}
                     disabled={loading}
-                    className="text-left font-body text-[12px] text-foreground border border-muted px-4 py-3 hover:border-foreground transition-colors duration-150 disabled:opacity-40"
+                    className="rounded-xl text-left font-body text-[12px] text-foreground border border-border bg-background/60 px-4 py-3.5 hover:border-primary/50 hover:bg-card echo-fade disabled:opacity-40"
                   >
                     {opt.label}
                   </button>
@@ -174,22 +203,23 @@ const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: Sha
               </div>
 
               {loading && (
-                <p className="font-body text-[10px] text-muted-foreground mt-4 animate-in fade-in duration-150">
+                <p className="font-body text-[11px] text-muted-foreground mt-4 flex items-center gap-1.5">
+                  <span className="echo-pulse-dot text-primary" aria-hidden="true">●</span>
                   Generating summary…
                 </p>
               )}
             </div>
           ) : (
             /* Step 2 — Review & confirm */
-            <div className="animate-in fade-in duration-150">
-              <h2 className="font-display italic text-[18px] text-foreground mb-4">
-                Review
+            <div className="echo-rise">
+              <h2 className="font-display italic text-[22px] text-foreground mb-4">
+                Review before sharing
               </h2>
 
               {/* Fragment preview */}
-              <div className="border border-muted p-3 mb-4">
+              <div className="rounded-xl border border-border bg-background/70 p-3.5 mb-4">
                 {shareType === "shared_full" ? (
-                  <p className="font-body text-[11px] text-foreground whitespace-pre-wrap leading-relaxed max-h-[200px] overflow-y-auto">
+                  <p className="font-body text-[12px] text-foreground whitespace-pre-wrap leading-relaxed max-h-[200px] overflow-y-auto">
                     {fragment}
                   </p>
                 ) : (
@@ -197,7 +227,8 @@ const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: Sha
                     value={fragment}
                     onChange={(e) => setFragment(e.target.value)}
                     rows={3}
-                    className="w-full resize-none bg-transparent font-body text-[11px] text-foreground focus:outline-none leading-relaxed"
+                    aria-label="Edit shared excerpt"
+                    className="w-full resize-none bg-transparent font-body text-[12px] text-foreground focus:outline-none leading-relaxed"
                     placeholder="Edit what you'd like to share…"
                   />
                 )}
@@ -205,21 +236,25 @@ const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: Sha
 
               {/* Recipient */}
               <div className="mb-4">
-                <p className="font-body text-[10px] text-muted-foreground uppercase tracking-wider mb-2">
-                  Who do you want to share this with?
+                <p className="font-body text-[10px] text-muted-foreground uppercase tracking-[0.18em] mb-1.5">
+                  Sharing with
                 </p>
                 {listenerLoading ? (
                   <p className="font-body text-[11px] text-muted-foreground">Loading…</p>
                 ) : listener ? (
                   <p className="font-body text-[12px] text-foreground">{listenerName}</p>
                 ) : (
-                  <p className="font-body text-[11px] text-muted-foreground">
-                    You don't have a Listener yet.{" "}
+                  <p className="font-body text-[11px] text-muted-foreground leading-relaxed">
+                    You don't have an assigned Listener yet.{" "}
                     <button
-                      onClick={() => { onOpenChange(false); }}
-                      className="underline hover:text-foreground transition-colors duration-150"
+                      type="button"
+                      onClick={() => {
+                        onOpenChange(false);
+                        navigate("/chat/new");
+                      }}
+                      className="text-primary underline hover:opacity-80 echo-fade"
                     >
-                      Request one →
+                      Request a session →
                     </button>
                   </p>
                 )}
@@ -227,37 +262,45 @@ const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: Sha
 
               {/* Share mode toggle */}
               {listener && (
-                <div className="flex gap-3 mb-6">
+                <div className="flex flex-wrap gap-2 mb-6">
                   {(["before_session", "without_session"] as const).map((mode) => (
                     <button
                       key={mode}
+                      type="button"
                       onClick={() => setShareMode(mode)}
-                      className={`font-body text-[10px] pb-0.5 transition-all duration-100 ${
+                      className={`rounded-full border px-3 py-1 font-body text-[10px] echo-fade ${
                         shareMode === mode
-                          ? "text-foreground border-b border-foreground"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      {mode === "before_session" ? "Share before a session" : "Share without a session"}
+                      {mode === "before_session"
+                        ? "Share before a session"
+                        : "Share without a session"}
                     </button>
                   ))}
                 </div>
               )}
 
               {/* Actions */}
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <button
-                  onClick={() => { setStep(1); setShareType(null); }}
-                  className="font-body text-[11px] text-muted-foreground underline"
+                  type="button"
+                  onClick={() => {
+                    setStep(1);
+                    setShareType(null);
+                  }}
+                  className="rounded-full px-3 py-1.5 font-body text-[11px] text-muted-foreground hover:text-foreground echo-fade"
                 >
-                  Back
+                  ← Back
                 </button>
                 <button
+                  type="button"
                   onClick={handleSend}
                   disabled={!fragment.trim() || sending}
-                  className="font-body text-[12px] bg-foreground text-background px-4 py-1.5 hover:opacity-80 transition-opacity duration-150 disabled:opacity-30"
+                  className="rounded-full bg-primary text-primary-foreground px-5 py-2 font-body text-[12px] hover:opacity-90 echo-fade shadow-sm disabled:opacity-40"
                 >
-                  {sending ? "Sending…" : "Send"}
+                  {sending ? "Sending…" : "Share"}
                 </button>
               </div>
             </div>
@@ -265,8 +308,9 @@ const ShareModal = ({ open, onOpenChange, entryId, entryContent, onShared }: Sha
 
           {/* Privacy notice */}
           {!sent && (
-            <p className="font-body text-[9px] text-muted-foreground mt-6 leading-snug">
-              You control what is shared. Your full journal stays private unless you choose otherwise.
+            <p className="font-body text-[10px] text-muted-foreground mt-6 leading-relaxed">
+              You control what is shared. Your full journal stays private unless you choose
+              otherwise.
             </p>
           )}
         </div>

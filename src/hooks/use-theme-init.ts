@@ -1,37 +1,51 @@
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-async function applyThemeForUser(userId: string) {
+const getStoredTheme = (userId?: string | null): "light" | "dark" => {
   try {
-    // Try listener_profiles first
-    const { data: lp, error: lpError } = await (supabase as any)
+    if (userId) {
+      const userTheme = window.localStorage.getItem(`cac_theme_${userId}`);
+      if (userTheme === "dark" || userTheme === "light") return userTheme;
+    }
+    const globalTheme = window.localStorage.getItem("cac_theme");
+    if (globalTheme === "dark" || globalTheme === "light") return globalTheme;
+  } catch {
+    // ignore storage errors
+  }
+  return "light";
+};
+
+async function applyThemeForUser(userId: string) {
+  const fallbackTheme = getStoredTheme(userId);
+  document.documentElement.setAttribute("data-theme", fallbackTheme);
+
+  try {
+    // Select * so PostgREST does not return 400 if optional appearance columns
+    // have not been migrated on the remote table yet.
+    const { data: lp } = await (supabase as any)
       .from("listener_profiles")
-      .select("theme")
+      .select("*")
       .eq("user_id", userId)
       .maybeSingle();
-    
-    if (lpError) console.error("Failed to load listener theme:", lpError);
+
     if (lp) {
-      document.documentElement.setAttribute("data-theme", lp.theme || "light");
+      const resolved = lp.theme === "dark" || lp.theme === "light" ? lp.theme : fallbackTheme;
+      document.documentElement.setAttribute("data-theme", resolved);
       return;
     }
-    
-    // seeker_profiles - for consistency, also check it
-    const { data: sp, error: spError } = await (supabase as any)
+
+    const { data: sp } = await (supabase as any)
       .from("seeker_profiles")
-      .select("theme")
+      .select("*")
       .eq("user_id", userId)
       .maybeSingle();
-    
-    if (spError) console.error("Failed to load seeker theme:", spError);
-    if (sp?.theme) {
-      document.documentElement.setAttribute("data-theme", sp.theme);
-    } else {
-      document.documentElement.setAttribute("data-theme", "light");
+
+    if (sp) {
+      const resolved = sp.theme === "dark" || sp.theme === "light" ? sp.theme : fallbackTheme;
+      document.documentElement.setAttribute("data-theme", resolved);
     }
-  } catch (err) {
-    console.error("Error applying theme:", err);
-    document.documentElement.setAttribute("data-theme", "light");
+  } catch {
+    document.documentElement.setAttribute("data-theme", fallbackTheme);
   }
 }
 
@@ -41,23 +55,21 @@ export function useThemeInit() {
       try {
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         if (sessionError) {
-          console.error("Failed to get session for theme:", sessionError);
-          document.documentElement.setAttribute("data-theme", "light");
+          document.documentElement.setAttribute("data-theme", getStoredTheme());
         } else if (session?.user?.id) {
           await applyThemeForUser(session.user.id);
         } else {
-          document.documentElement.setAttribute("data-theme", "light");
+          document.documentElement.setAttribute("data-theme", getStoredTheme());
         }
-      } catch (err) {
-        console.error("Error in theme init:", err);
-        document.documentElement.setAttribute("data-theme", "light");
+      } catch {
+        document.documentElement.setAttribute("data-theme", getStoredTheme());
       }
     };
     apply();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
       if (!session) {
-        document.documentElement.setAttribute("data-theme", "light");
+        document.documentElement.setAttribute("data-theme", getStoredTheme());
       } else {
         applyThemeForUser(session.user.id);
       }
@@ -65,3 +77,4 @@ export function useThemeInit() {
     return () => subscription.unsubscribe();
   }, []);
 }
+

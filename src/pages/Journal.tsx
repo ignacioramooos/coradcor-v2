@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { ArrowLeft, BookOpen, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EchoLogo } from "@/components/echo/EchoLogo";
 import { ModeSelector } from "@/components/echo/journal/ModeSelector";
@@ -49,9 +50,10 @@ const Journal = () => {
   const [shelfOpen, setShelfOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
 
-  // Sidebar & read-only
+  // Sidebar, mobile drawer & read-only
   const [entries, setEntries] = useState<JournalEntry[]>([]);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(isMobile);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [viewingEntry, setViewingEntry] = useState<JournalEntry | null>(null);
 
   const loadEntries = useCallback(async (uid: string) => {
@@ -74,6 +76,15 @@ const Journal = () => {
     };
     init();
   }, [navigate, loadEntries]);
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileDrawerOpen]);
 
   const resetEditor = () => {
     setContent("");
@@ -162,6 +173,7 @@ const Journal = () => {
       setViewingEntry(entry);
       setShowPostSave(false);
       setSavedEntryId(null);
+      setMobileDrawerOpen(false);
     }
   };
 
@@ -222,52 +234,125 @@ const Journal = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 bg-background border-b border-muted">
-        <EchoLogo />
-        <button
-          onClick={() => { resetEditor(); setViewingEntry(null); }}
-          className="font-body text-[12px] border border-foreground px-4 py-1.5 text-foreground hover:bg-foreground hover:text-background transition-colors duration-150"
-        >
-          + New entry
-        </button>
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      {/* Sticky warm-paper header */}
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-[1040px] items-center justify-between gap-2 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <EchoLogo />
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard/room")}
+              className="font-body text-[11px] inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground echo-fade bg-transparent border-none cursor-pointer p-0"
+            >
+              <ArrowLeft className="h-3 w-3" />
+              <span>dashboard</span>
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen((o) => !o)}
+              aria-expanded={mobileDrawerOpen}
+              aria-controls="journal-past-entries-drawer"
+              className="md:hidden rounded-full border border-border/70 bg-card/80 px-3.5 py-1.5 font-body text-[11px] text-foreground inline-flex items-center gap-1.5 echo-fade"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-primary" />
+              <span>Past entries</span>
+              {loaded && entries.length > 0 && (
+                <span className="tabular-nums text-[10px] text-muted-foreground">
+                  ({entries.length})
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => { resetEditor(); setViewingEntry(null); setMobileDrawerOpen(false); }}
+              className="rounded-full bg-primary text-primary-foreground px-4 py-1.5 font-body text-[12px] inline-flex items-center gap-1.5 echo-fade"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New entry</span>
+            </button>
+          </div>
+        </div>
       </header>
 
+      {/* Mobile Past Entries Drawer (< 768px) */}
+      <div
+        id="journal-past-entries-drawer"
+        aria-hidden={!mobileDrawerOpen}
+        className={`md:hidden fixed inset-0 z-50 flex echo-drawer-backdrop bg-foreground/20 backdrop-blur-[2px] ${
+          mobileDrawerOpen ? "opacity-100 visible pointer-events-auto" : "opacity-0 invisible pointer-events-none"
+        }`}
+      >
+        <div
+          data-open={mobileDrawerOpen ? "true" : "false"}
+          className="echo-drawer-panel echo-paper h-full w-[280px] max-w-[85vw] border-r border-border/70 flex flex-col overflow-hidden"
+        >
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border/60">
+            <span className="font-display italic text-[20px] text-foreground">Past entries</span>
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(false)}
+              className="rounded-full border border-border/70 bg-card/80 px-3 py-1 font-body text-[11px] text-muted-foreground hover:text-foreground echo-fade"
+            >
+              Close
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            <JournalSidebar
+              entries={entries}
+              activeId={viewingEntry?.id || null}
+              onSelect={handleViewEntry}
+              collapsed={false}
+              onToggle={() => setMobileDrawerOpen(false)}
+            />
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label="Close past entries"
+          className="flex-1 bg-transparent border-none cursor-default"
+          onClick={() => setMobileDrawerOpen(false)}
+        />
+      </div>
+
       {/* Body */}
-      <div className="flex flex-1 pt-[65px]">
-        {/* Sidebar — desktop only */}
+      <div className="flex flex-1 relative">
+        {/* Desktop Sidebar */}
         {!isMobile && (
-          <JournalSidebar
-            entries={entries}
-            activeId={viewingEntry?.id || null}
-            onSelect={handleViewEntry}
-            collapsed={sidebarCollapsed}
-            onToggle={() => setSidebarCollapsed((c) => !c)}
-          />
+          <div className="hidden md:flex">
+            <JournalSidebar
+              entries={entries}
+              activeId={viewingEntry?.id || null}
+              onSelect={handleViewEntry}
+              collapsed={sidebarCollapsed}
+              onToggle={() => setSidebarCollapsed((c) => !c)}
+            />
+          </div>
         )}
 
         {/* Main content */}
-        <main className={`flex-1 flex flex-col max-w-[720px] mx-auto w-full px-6 py-8 ${!isMobile && sidebarCollapsed ? "ml-6" : ""}`}>
+        <main className={`flex-1 flex flex-col max-w-[740px] mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 ${!isMobile && sidebarCollapsed ? "md:ml-6" : ""}`}>
           {viewingEntry ? (
             /* Read-only view */
-            <div className="animate-in fade-in duration-150">
-              <div className="flex items-center gap-2 mb-2">
-                <p className="font-body text-[10px] text-muted-foreground">
+            <article className="echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-8 echo-rise">
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <p className="font-body text-[10px] uppercase tracking-wider text-muted-foreground">
                   {new Date(viewingEntry.created_at).toLocaleDateString(undefined, {
                     year: "numeric",
                     month: "long",
                     day: "numeric",
                   })}
                 </p>
-                <p className="font-body text-[10px] text-muted-foreground">·</p>
-                <p className="font-body text-[10px] text-muted-foreground">
+                <span className="font-body text-[10px] text-muted-foreground">·</span>
+                <span className="rounded-full border border-border/60 bg-background/70 px-2.5 py-0.5 font-body text-[10px] text-muted-foreground">
                   {modeLabels[viewingEntry.mode] || viewingEntry.mode}
-                </p>
+                </span>
               </div>
               {viewingEntry.mood_before && (
-                <p className="font-body text-[11px] text-muted-foreground mb-4">
-                  Mood before: {viewingEntry.mood_before}
+                <p className="font-body text-[11px] text-muted-foreground mb-5">
+                  Mood before: <span className="text-foreground">{viewingEntry.mood_before}</span>
                 </p>
               )}
               <div className="font-body text-[13px] text-foreground whitespace-pre-wrap leading-relaxed">
@@ -275,31 +360,33 @@ const Journal = () => {
               </div>
               {viewingEntry.mood_after && (
                 <p className="font-body text-[11px] text-muted-foreground mt-6">
-                  Mood after: {viewingEntry.mood_after}
+                  Mood after: <span className="text-foreground">{viewingEntry.mood_after}</span>
                 </p>
               )}
-              <div className="mt-8 flex items-center gap-4">
+              <div className="mt-8 pt-5 border-t border-border/50 flex flex-wrap items-center gap-3">
                 <button
+                  type="button"
                   onClick={() => setViewingEntry(null)}
-                  className="font-body text-[11px] text-muted-foreground underline"
+                  className="rounded-full border border-border/70 bg-card/80 px-4 py-1.5 font-body text-[11px] text-foreground echo-fade"
                 >
                   Back to writing
                 </button>
                 <button
+                  type="button"
                   onClick={handleDeleteEntry}
-                  className={`font-body text-[11px] underline transition-colors duration-150 ${
+                  className={`rounded-full border px-4 py-1.5 font-body text-[11px] echo-fade ${
                     deletingId === viewingEntry.id
-                      ? "text-destructive hover:text-destructive/80"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "border-destructive/60 bg-destructive/10 text-destructive"
+                      : "border-border/70 text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {deletingId === viewingEntry.id ? "Click again to confirm" : "Delete this entry"}
+                  {deletingId === viewingEntry.id ? "Click again to confirm" : "Delete entry"}
                 </button>
               </div>
-            </div>
+            </article>
           ) : (
             /* Writing view */
-            <div className="animate-in fade-in duration-150 flex flex-col flex-1">
+            <div className="echo-paper rounded-[var(--radius)] border border-border/60 p-5 sm:p-8 flex flex-col flex-1 echo-rise">
               {/* Mode selector */}
               <ModeSelector active={mode} onChange={switchMode} />
 
@@ -317,9 +404,9 @@ const Journal = () => {
 
               {/* Post-save actions */}
               {showPostSave && savedEntryId ? (
-                <div className="mt-8 animate-in fade-in duration-150">
+                <div className="mt-8 rounded-[var(--radius)] border border-border/60 bg-background/60 p-5 echo-scale-in">
                   {/* Mood after */}
-                  <div className="mb-6">
+                  <div className="mb-5">
                     <MoodCheckin
                       label="After writing, I feel —"
                       value={moodAfter}
@@ -327,24 +414,25 @@ const Journal = () => {
                     />
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <button
+                      type="button"
                       onClick={() => { resetEditor(); }}
-                      className="font-body text-[11px] text-muted-foreground hover:text-foreground transition-colors duration-150"
+                      className="rounded-full border border-border/70 bg-card/80 px-4 py-1.5 font-body text-[11px] text-muted-foreground hover:text-foreground echo-fade"
                     >
                       Keep this for yourself
                     </button>
-                    <span className="font-body text-[11px] text-muted-foreground">·</span>
                     <button
+                      type="button"
                       onClick={() => setShelfOpen(true)}
-                      className="font-body text-[11px] text-muted-foreground hover:text-foreground transition-colors duration-150"
+                      className="rounded-full border border-border/70 bg-card/80 px-4 py-1.5 font-body text-[11px] text-foreground echo-fade"
                     >
                       Save a line to your shelf
                     </button>
-                    <span className="font-body text-[11px] text-muted-foreground">·</span>
                     <button
+                      type="button"
                       onClick={() => setShareOpen(true)}
-                      className="font-body text-[11px] text-muted-foreground hover:text-foreground transition-colors duration-150"
+                      className="rounded-full bg-primary text-primary-foreground px-4 py-1.5 font-body text-[11px] echo-fade"
                     >
                       Share with a Listener
                     </button>
@@ -352,16 +440,17 @@ const Journal = () => {
                 </div>
               ) : (
                 /* Save button + char counter */
-                <div className="flex items-center justify-between mt-8">
+                <div className="flex items-center justify-between mt-8 pt-4 border-t border-border/40">
                   <p className={`font-body text-[10px] tabular-nums ${
                     content.length > MAX_CHARS ? "text-destructive" : "text-muted-foreground"
                   }`}>
                     {content.length > 0 && `${content.length.toLocaleString()} / ${MAX_CHARS.toLocaleString()}`}
                   </p>
                   <button
+                    type="button"
                     onClick={handleSave}
                     disabled={!content.trim() || saving || content.length > MAX_CHARS}
-                    className="font-body text-[12px] bg-foreground text-background px-5 py-2 hover:opacity-80 transition-opacity duration-150 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="rounded-full bg-primary text-primary-foreground px-6 py-2 font-body text-[12px] echo-fade disabled:opacity-35 disabled:cursor-not-allowed"
                   >
                     {saving ? "Saving…" : "Save"}
                   </button>

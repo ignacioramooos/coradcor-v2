@@ -13,18 +13,34 @@ import { supabase } from "@/integrations/supabase/client";
 import { dashboardForRole, resolveUserRole } from "@/lib/resolve-role";
 import { captureRefFromUrl } from "@/lib/referral";
 
-const seekerNotes = [
-  "Write freely, or just one sentence.",
-  "Use a gentle prompt when words don't come.",
-  "Share only if you want to.",
-  "Someone can be there when you ask.",
+const seekerSteps = [
+  {
+    title: "Write freely",
+    description: "Share what you carry in one sentence or many, or use a gentle prompt when words don't come.",
+  },
+  {
+    title: "Choose when to be heard",
+    description: "Keep your reflection private or request an anonymous session with a trained Listener — with Aura here if you wait.",
+  },
+  {
+    title: "Sit with real presence",
+    description: "No pressure to perform or fix anything. Just someone listening as a human.",
+  },
 ] as const;
 
-const listenerNotes = [
-  "Be present for someone else.",
-  "No pressure to fix anything.",
-  "Listen and respond as a human.",
-  "Make a quiet, real difference.",
+const listenerSteps = [
+  {
+    title: "Share your background",
+    description: "Create your profile with the languages you speak and the topics you feel ready to support.",
+  },
+  {
+    title: "Complete Formation",
+    description: "Move through nine self-paced stages, pass the live empathy simulation, and earn your certificate.",
+  },
+  {
+    title: "Hold space for someone",
+    description: "Open the waiting queue when you're available and make a quiet, real difference.",
+  },
 ] as const;
 
 const Header = () => (
@@ -137,42 +153,123 @@ const HeroSection = () => {
   );
 };
 
-const DualRoleSection = () => (
-  <section className="border-t border-border/70 py-14 md:py-20">
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10">
-      <article className="echo-paper rounded-[var(--radius)] border border-border/70 px-6 py-7 sm:px-8 sm:py-9">
-        <p className="font-body text-[11px] uppercase tracking-[0.24em] text-muted-foreground">
-          Seekers
-        </p>
-        <h2 className="mt-3 font-display text-[28px] italic text-foreground sm:text-[32px]">
-          You need to talk
-        </h2>
-        <ul className="mt-5 flex flex-col gap-2">
-          {seekerNotes.map((line) => (
-            <li key={line} className="font-body text-[12px] leading-6 text-muted-foreground">
-              — {line}
-            </li>
-          ))}
-        </ul>
-      </article>
-      <article className="echo-paper rounded-[var(--radius)] border border-border/70 px-6 py-7 sm:px-8 sm:py-9">
-        <p className="font-body text-[11px] uppercase tracking-[0.24em] text-muted-foreground">
-          Listeners
-        </p>
-        <h2 className="mt-3 font-display text-[28px] italic text-foreground sm:text-[32px]">
-          You want to listen
-        </h2>
-        <ul className="mt-5 flex flex-col gap-2">
-          {listenerNotes.map((line) => (
-            <li key={line} className="font-body text-[12px] leading-6 text-muted-foreground">
-              — {line}
-            </li>
-          ))}
-        </ul>
-      </article>
-    </div>
-  </section>
-);
+const DualRoleSection = () => {
+  const navigate = useNavigate();
+
+  return (
+    <section className="border-t border-border/70 py-14 md:py-20">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10">
+        <article
+          className="echo-paper echo-rise flex flex-col justify-between rounded-[var(--radius)] border border-border/70 px-6 py-7 sm:px-8 sm:py-9"
+          style={{ animationDelay: "60ms" }}
+        >
+          <div>
+            <p className="font-body text-[11px] uppercase tracking-[0.24em] text-muted-foreground">
+              Seekers
+            </p>
+            <h2 className="mt-3 font-display text-[28px] italic text-foreground sm:text-[32px]">
+              You need to talk
+            </h2>
+            <ol className="relative mt-6 flex flex-col gap-5">
+              {seekerSteps.map((step, idx) => (
+                <li
+                  key={step.title}
+                  className="echo-rise relative flex items-start gap-3.5"
+                  style={{ animationDelay: `${110 + idx * 55}ms` }}
+                >
+                  {idx < seekerSteps.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-[-18px] left-[10px] top-[24px] w-px bg-border/80"
+                    />
+                  )}
+                  <span
+                    aria-hidden="true"
+                    className="relative z-10 mt-0.5 flex h-[21px] w-[21px] shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 font-body text-[10px] text-primary"
+                  >
+                    {idx + 1}
+                  </span>
+                  <div>
+                    <p className="font-body text-[12px] font-medium text-foreground">
+                      {step.title}
+                    </p>
+                    <p className="mt-0.5 font-body text-[12px] leading-5 text-muted-foreground">
+                      {step.description}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="mt-8 border-t border-border/50 pt-5">
+            <EchoButton
+              variant="solid"
+              size="md"
+              onClick={() => navigate("/signup/seeker")}
+              className="w-full rounded-full bg-primary px-6 py-2.5 text-[12px] text-primary-foreground sm:w-auto"
+            >
+              Enter as a Seeker →
+            </EchoButton>
+          </div>
+        </article>
+
+        <article
+          className="echo-paper echo-rise flex flex-col justify-between rounded-[var(--radius)] border border-border/70 px-6 py-7 sm:px-8 sm:py-9"
+          style={{ animationDelay: "140ms" }}
+        >
+          <div>
+            <p className="font-body text-[11px] uppercase tracking-[0.24em] text-muted-foreground">
+              Listeners
+            </p>
+            <h2 className="mt-3 font-display text-[28px] italic text-foreground sm:text-[32px]">
+              You want to listen
+            </h2>
+            <ol className="relative mt-6 flex flex-col gap-5">
+              {listenerSteps.map((step, idx) => (
+                <li
+                  key={step.title}
+                  className="echo-rise relative flex items-start gap-3.5"
+                  style={{ animationDelay: `${180 + idx * 55}ms` }}
+                >
+                  {idx < listenerSteps.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-[-18px] left-[10px] top-[24px] w-px bg-border/80"
+                    />
+                  )}
+                  <span
+                    aria-hidden="true"
+                    className="relative z-10 mt-0.5 flex h-[21px] w-[21px] shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 font-body text-[10px] text-primary"
+                  >
+                    {idx + 1}
+                  </span>
+                  <div>
+                    <p className="font-body text-[12px] font-medium text-foreground">
+                      {step.title}
+                    </p>
+                    <p className="mt-0.5 font-body text-[12px] leading-5 text-muted-foreground">
+                      {step.description}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="mt-8 border-t border-border/50 pt-5">
+            <EchoButton
+              variant="outline"
+              size="md"
+              onClick={() => navigate("/signup/listener")}
+              className="w-full rounded-full border-border/80 bg-background/60 px-6 py-2.5 text-[12px] text-foreground hover:border-primary/50 sm:w-auto"
+            >
+              Become a Listener →
+            </EchoButton>
+          </div>
+        </article>
+      </div>
+    </section>
+  );
+};
 
 const QuietPromise = () => (
   <section className="border-t border-border/70 py-14 text-center md:py-20">

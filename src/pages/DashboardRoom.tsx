@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { ResponsiveGridLayout } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
@@ -6,12 +6,25 @@ import { supabase } from "@/integrations/supabase/client";
 import { EchoLogo } from "@/components/echo/EchoLogo";
 import { WidgetPalette, type WidgetType } from "@/components/echo/room/WidgetPalette";
 import { RoomWidget } from "@/components/echo/room/RoomWidget";
-import { RoomEmptyState } from "@/components/echo/room/RoomEmptyState";
+import {
+  RoomEmptyState,
+  type RoomPresetId,
+} from "@/components/echo/room/RoomEmptyState";
 import { useAppearance } from "@/hooks/use-appearance";
 import { useRandomQuote, FALLBACK_QUOTES, type Quote } from "@/hooks/use-quote";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-type LayoutItem = { i: string; x: number; y: number; w: number; h: number; minW?: number; maxW?: number; minH?: number; maxH?: number };
+type LayoutItem = {
+  i: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  minW?: number;
+  maxW?: number;
+  minH?: number;
+  maxH?: number;
+};
 type WidgetConfig = Record<string, unknown>;
 
 interface DashboardWidget {
@@ -34,7 +47,42 @@ interface DashboardWidgetRow {
   config: WidgetConfig | null;
 }
 
-const PRESET_LAYOUTS: Record<string, { type: WidgetType; x: number; y: number; w: number; h: number }[]> = {
+const ROOM_PRESETS: {
+  id: RoomPresetId;
+  label: string;
+  desc: string;
+  widgetCount: number;
+}[] = [
+  {
+    id: "calm",
+    label: "Calm",
+    desc: "Mood reflection, emotional weather, and a sticky note.",
+    widgetCount: 3,
+  },
+  {
+    id: "focused",
+    label: "Focused",
+    desc: "Counter, quick journal, and one thing that helped.",
+    widgetCount: 3,
+  },
+  {
+    id: "expressive",
+    label: "Expressive",
+    desc: "Today I Am, mood reflection, memory shelf, and quick journal.",
+    widgetCount: 4,
+  },
+  {
+    id: "steady",
+    label: "Steady",
+    desc: "Breathe, mood reflection, and emotional weather.",
+    widgetCount: 3,
+  },
+];
+
+const PRESET_LAYOUTS: Record<
+  RoomPresetId,
+  { type: WidgetType; x: number; y: number; w: number; h: number }[]
+> = {
   calm: [
     { type: "mood_reflection", x: 0, y: 0, w: 2, h: 2 },
     { type: "emotional_weather", x: 2, y: 0, w: 2, h: 2 },
@@ -58,14 +106,41 @@ const PRESET_LAYOUTS: Record<string, { type: WidgetType; x: number; y: number; w
   ],
 };
 
+function buildBreakpointLayout(widgets: DashboardWidget[], maxCols: number): LayoutItem[] {
+  let cursorY = 0;
+  return widgets.map((w) => {
+    const clampedW = Math.min(Math.max(w.width, 1), maxCols);
+    const fitsX = w.position_x + clampedW <= maxCols ? w.position_x : 0;
+    const item: LayoutItem = {
+      i: w.id,
+      x: maxCols <= 2 ? 0 : fitsX,
+      y: maxCols <= 2 ? cursorY : w.position_y,
+      w: maxCols === 1 ? 1 : clampedW,
+      h: w.height,
+      minW: 1,
+      maxW: Math.min(4, maxCols),
+      minH: 1,
+      maxH: 3,
+    };
+    cursorY += w.height;
+    return item;
+  });
+}
+
 const DashboardRoom = () => {
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState(1200);
+  const [containerWidth, setContainerWidth] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1200
+  );
   const [widgets, setWidgets] = useState<DashboardWidget[]>([]);
   const [loading, setLoading] = useState(true);
   const [roomError, setRoomError] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [presetsOpen, setPresetsOpen] = useState(false);
+  const [pendingPreset, setPendingPreset] = useState<RoomPresetId | null>(null);
+  const [pendingClear, setPendingClear] = useState(false);
+  const [presetBusy, setPresetBusy] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const { bgUrl, bgIntensity } = useAppearance();
 
@@ -73,7 +148,11 @@ const DashboardRoom = () => {
   const [showBgQuote, setShowBgQuote] = useState(false);
   const [bgQuoteMode, setBgQuoteMode] = useState<"random" | "selected">("random");
   const [selectedQuoteIdx, setSelectedQuoteIdx] = useState(0);
-  const { quote: randomQuote, loading: randomQuoteLoading, refresh: refreshRandomQuote } = useRandomQuote();
+  const {
+    quote: randomQuote,
+    loading: randomQuoteLoading,
+    refresh: refreshRandomQuote,
+  } = useRandomQuote();
 
   const activeBgQuote: Quote | null = showBgQuote
     ? bgQuoteMode === "random"
@@ -127,8 +206,13 @@ const DashboardRoom = () => {
 
   useEffect(() => {
     const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { navigate("/login", { replace: true }); return; }
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        navigate("/login", { replace: true });
+        return;
+      }
       setUserId(user.id);
       await loadWidgets(user.id);
     };
@@ -149,19 +233,40 @@ const DashboardRoom = () => {
     if (!userId) return;
     setRoomError("");
     const maxY = widgets.reduce((max, w) => Math.max(max, w.position_y + w.height), 0);
-    const { data, error } = await supabase
+    const baseInsert = {
+      user_id: userId,
+      type,
+      position_x: 0,
+      position_y: maxY,
+      width: 2,
+      height: 2,
+      config: {},
+    };
+
+    let { data, error } = await supabase
       .from("dashboard_widgets")
-      .insert({
-        user_id: userId,
-        type,
-        position_x: 0,
-        position_y: maxY,
-        width: 2,
-        height: 2,
-        config: {},
-      })
+      .insert(baseInsert)
       .select()
       .single();
+
+    // Compatibility fallback if live DB check constraint hasn't been relaxed to allow 'grounding' yet
+    if (
+      error &&
+      type === "grounding" &&
+      (error.code === "23514" || /dashboard_widgets_type_check/i.test(error.message || ""))
+    ) {
+      const fallback = await supabase
+        .from("dashboard_widgets")
+        .insert({
+          ...baseInsert,
+          type: "breathe",
+          config: { widget_kind: "grounding" },
+        })
+        .select()
+        .single();
+      data = fallback.data;
+      error = fallback.error;
+    }
 
     if (error) {
       console.error("Failed to add room widget:", error);
@@ -169,17 +274,17 @@ const DashboardRoom = () => {
       return;
     }
 
-    if (!error && data) {
+    if (data) {
       const row = data as DashboardWidgetRow;
       setWidgets((prev) => [
         ...prev,
         {
           id: row.id,
-          type,
-          position_x: 0,
-          position_y: maxY,
-          width: 2,
-          height: 2,
+          type: row.type,
+          position_x: row.position_x ?? 0,
+          position_y: row.position_y ?? maxY,
+          width: row.width ?? 2,
+          height: row.height ?? 2,
           config: row.config || {},
         },
       ]);
@@ -187,9 +292,25 @@ const DashboardRoom = () => {
     setPaletteOpen(false);
   };
 
-  const applyPreset = async (preset: "calm" | "focused" | "expressive" | "steady") => {
-    if (!userId) return;
+  const applyPreset = async (preset: RoomPresetId) => {
+    if (!userId || presetBusy) return;
+    setPresetBusy(true);
     setRoomError("");
+
+    if (widgets.length > 0) {
+      const { error: deleteError } = await supabase
+        .from("dashboard_widgets")
+        .delete()
+        .eq("user_id", userId);
+
+      if (deleteError) {
+        console.error("Failed to clear existing room widgets:", deleteError);
+        setRoomError("Could not replace your current room layout. Please try again.");
+        setPresetBusy(false);
+        return;
+      }
+    }
+
     const items = PRESET_LAYOUTS[preset];
     const inserts = items.map((item) => ({
       user_id: userId,
@@ -201,14 +322,12 @@ const DashboardRoom = () => {
       config: {},
     }));
 
-    const { data, error } = await supabase
-      .from("dashboard_widgets")
-      .insert(inserts)
-      .select();
+    const { data, error } = await supabase.from("dashboard_widgets").insert(inserts).select();
 
     if (error) {
       console.error("Failed to apply room preset:", error);
       setRoomError("That room preset could not be created. Please try again.");
+      setPresetBusy(false);
       return;
     }
 
@@ -217,14 +336,42 @@ const DashboardRoom = () => {
         (data as DashboardWidgetRow[]).map((d) => ({
           id: d.id,
           type: d.type,
-          position_x: d.position_x,
-          position_y: d.position_y,
-          width: d.width,
-          height: d.height,
+          position_x: d.position_x ?? 0,
+          position_y: d.position_y ?? 0,
+          width: d.width ?? 2,
+          height: d.height ?? 2,
           config: d.config || {},
         }))
       );
     }
+
+    setPendingPreset(null);
+    setPendingClear(false);
+    setPresetsOpen(false);
+    setPresetBusy(false);
+  };
+
+  const clearRoom = async () => {
+    if (!userId || presetBusy) return;
+    setPresetBusy(true);
+    setRoomError("");
+    const prev = widgets;
+    setWidgets([]);
+
+    const { error } = await supabase.from("dashboard_widgets").delete().eq("user_id", userId);
+
+    if (error) {
+      console.error("Failed to clear room:", error);
+      setWidgets(prev);
+      setRoomError("Your room could not be cleared. Please try again.");
+      setPresetBusy(false);
+      return;
+    }
+
+    setPendingClear(false);
+    setPendingPreset(null);
+    setPresetsOpen(false);
+    setPresetBusy(false);
   };
 
   const onLayoutChange = useCallback(
@@ -281,17 +428,24 @@ const DashboardRoom = () => {
     [widgets]
   );
 
-  const gridLayout: LayoutItem[] = widgets.map((w) => ({
-    i: w.id,
-    x: w.position_x,
-    y: w.position_y,
-    w: w.width,
-    h: w.height,
-    minW: 1,
-    maxW: 4,
-    minH: 1,
-    maxH: 3,
-  }));
+  const isMobileLayout = containerWidth < 640;
+
+  const layouts = useMemo(
+    () => ({
+      lg: buildBreakpointLayout(widgets, 12),
+      md: buildBreakpointLayout(widgets, 8),
+      sm: buildBreakpointLayout(widgets, 6),
+      xs: buildBreakpointLayout(widgets, 2),
+      xxs: buildBreakpointLayout(widgets, 1),
+    }),
+    [widgets]
+  );
+
+  const sortedMobileWidgets = useMemo(
+    () =>
+      [...widgets].sort((a, b) => a.position_y - b.position_y || a.position_x - b.position_x),
+    [widgets]
+  );
 
   if (loading) {
     return (
@@ -326,23 +480,174 @@ const DashboardRoom = () => {
       )}
 
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-3 bg-background/80 backdrop-blur-md border-b border-border pointer-events-auto">
-        <EchoLogo />
-        <div className="flex items-center gap-4">
+      <header className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3 bg-background/85 backdrop-blur-md border-b border-border pointer-events-auto">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <EchoLogo />
           <button
+            type="button"
+            onClick={() => navigate("/dashboard")}
+            className="font-body text-[11px] text-muted-foreground hover:text-foreground echo-fade"
+          >
+            ← dashboard
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+          <button
+            type="button"
             onClick={() => navigate("/dashboard/patterns")}
-            className="font-body text-[11px] text-muted-foreground hover:text-foreground transition-colors duration-150"
+            className="font-body text-[11px] text-muted-foreground hover:text-foreground echo-fade"
           >
             patterns
           </button>
+
+          {/* Room Presets control */}
+          <Popover
+            open={presetsOpen}
+            onOpenChange={(open) => {
+              setPresetsOpen(open);
+              if (!open) {
+                setPendingPreset(null);
+                setPendingClear(false);
+              }
+            }}
+          >
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Room presets"
+                className={`font-body text-[11px] echo-fade ${
+                  presetsOpen
+                    ? "text-foreground border-b border-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                presets
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="echo-paper rounded-xl border border-border p-0 shadow-lg w-[300px]"
+            >
+              <div className="px-4 py-3.5 border-b border-border/70">
+                <p className="font-display italic text-[16px] text-foreground leading-tight">
+                  Room presets
+                </p>
+                <p className="font-body text-[10px] text-muted-foreground mt-1">
+                  Arrange your space or start fresh.
+                </p>
+              </div>
+
+              {pendingPreset ? (
+                <div className="p-4 flex flex-col gap-3">
+                  <p className="font-body text-[12px] text-foreground leading-relaxed">
+                    Replace your current layout with{" "}
+                    <span className="font-display italic text-[15px]">
+                      {ROOM_PRESETS.find((p) => p.id === pendingPreset)?.label}
+                    </span>
+                    ?
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={presetBusy}
+                      onClick={() => applyPreset(pendingPreset)}
+                      className="rounded-full bg-primary text-primary-foreground px-3.5 py-1.5 font-body text-[11px] hover:opacity-90 echo-fade disabled:opacity-40"
+                    >
+                      {presetBusy ? "Applying…" : "Replace layout"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={presetBusy}
+                      onClick={() => setPendingPreset(null)}
+                      className="rounded-full border border-border bg-card/60 px-3.5 py-1.5 font-body text-[11px] text-muted-foreground hover:text-foreground echo-fade"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : pendingClear ? (
+                <div className="p-4 flex flex-col gap-3">
+                  <p className="font-body text-[12px] text-foreground leading-relaxed">
+                    Clear all {widgets.length} widget{widgets.length === 1 ? "" : "s"} from your
+                    room?
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={presetBusy}
+                      onClick={clearRoom}
+                      className="rounded-full bg-destructive text-destructive-foreground px-3.5 py-1.5 font-body text-[11px] hover:opacity-90 echo-fade disabled:opacity-40"
+                    >
+                      {presetBusy ? "Clearing…" : "Clear room"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={presetBusy}
+                      onClick={() => setPendingClear(false)}
+                      className="rounded-full border border-border bg-card/60 px-3.5 py-1.5 font-body text-[11px] text-muted-foreground hover:text-foreground echo-fade"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 flex flex-col gap-1.5">
+                  {ROOM_PRESETS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      disabled={presetBusy}
+                      onClick={() => {
+                        if (widgets.length === 0) {
+                          applyPreset(p.id);
+                        } else {
+                          setPendingPreset(p.id);
+                        }
+                      }}
+                      className="w-full rounded-xl border border-border/70 bg-background/60 px-3 py-2.5 text-left hover:border-primary/45 hover:bg-card echo-fade disabled:opacity-40"
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-display italic text-[16px] text-foreground">
+                          {p.label}
+                        </span>
+                        <span className="font-body text-[10px] text-muted-foreground">
+                          {p.widgetCount} widgets
+                        </span>
+                      </div>
+                      <p className="font-body text-[10px] text-muted-foreground mt-0.5 leading-snug">
+                        {p.desc}
+                      </p>
+                    </button>
+                  ))}
+
+                  {widgets.length > 0 && (
+                    <div className="pt-2 mt-1 border-t border-border/70 flex justify-between items-center px-1">
+                      <span className="font-body text-[10px] text-muted-foreground">
+                        Start over
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPendingClear(true)}
+                        className="font-body text-[11px] text-muted-foreground hover:text-destructive echo-fade"
+                      >
+                        Reset room
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </PopoverContent>
+          </Popover>
 
           {/* Background quote control */}
           <Popover>
             <PopoverTrigger asChild>
               <button
-                className={`font-body text-[11px] transition-colors duration-150 ${
+                type="button"
+                aria-label="Background quote"
+                className={`font-body text-[11px] echo-fade ${
                   showBgQuote
-                    ? "text-foreground border-b border-foreground"
+                    ? "text-foreground border-b border-primary"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -351,17 +656,20 @@ const DashboardRoom = () => {
             </PopoverTrigger>
             <PopoverContent
               align="end"
-              className="w-[280px] bg-background border border-foreground p-0"
+              className="echo-paper rounded-xl border border-border p-0 shadow-lg w-[290px]"
             >
-              <div className="p-4 border-b border-muted">
-                <div className="flex items-center justify-between">
-                  <p className="font-display italic text-[15px] text-foreground">Background quote</p>
+              <div className="p-4 border-b border-border/70">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-display italic text-[16px] text-foreground">
+                    Background quote
+                  </p>
                   <button
+                    type="button"
                     onClick={() => setShowBgQuote((v) => !v)}
-                    className={`font-body text-[10px] px-2.5 py-1 border transition-colors duration-150 ${
+                    className={`rounded-full font-body text-[10px] px-3 py-1 border echo-fade ${
                       showBgQuote
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-muted text-muted-foreground hover:border-foreground hover:text-foreground"
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card/60 text-muted-foreground hover:border-primary/45 hover:text-foreground"
                     }`}
                   >
                     {showBgQuote ? "on" : "off"}
@@ -377,21 +685,23 @@ const DashboardRoom = () => {
                   {/* Mode selector */}
                   <div className="flex gap-2">
                     <button
+                      type="button"
                       onClick={() => setBgQuoteMode("random")}
-                      className={`font-body text-[10px] px-3 py-1 border transition-colors duration-150 ${
+                      className={`rounded-full font-body text-[10px] px-3 py-1 border echo-fade ${
                         bgQuoteMode === "random"
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-muted text-muted-foreground hover:border-foreground hover:text-foreground"
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card/60 text-muted-foreground hover:border-primary/45 hover:text-foreground"
                       }`}
                     >
                       random
                     </button>
                     <button
+                      type="button"
                       onClick={() => setBgQuoteMode("selected")}
-                      className={`font-body text-[10px] px-3 py-1 border transition-colors duration-150 ${
+                      className={`rounded-full font-body text-[10px] px-3 py-1 border echo-fade ${
                         bgQuoteMode === "selected"
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-muted text-muted-foreground hover:border-foreground hover:text-foreground"
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card/60 text-muted-foreground hover:border-primary/45 hover:text-foreground"
                       }`}
                     >
                       choose
@@ -401,28 +711,30 @@ const DashboardRoom = () => {
                   {bgQuoteMode === "random" ? (
                     <div className="flex flex-col gap-2">
                       {randomQuote && (
-                        <p className="font-display italic text-[13px] text-foreground leading-snug line-clamp-2">
+                        <p className="font-display italic text-[14px] text-foreground leading-snug line-clamp-2">
                           "{randomQuote.text}"
                         </p>
                       )}
                       <button
+                        type="button"
                         onClick={refreshRandomQuote}
                         disabled={randomQuoteLoading}
-                        className="font-body text-[10px] text-muted-foreground hover:text-foreground transition-colors duration-150 self-start disabled:opacity-40"
+                        className="font-body text-[10px] text-primary hover:opacity-80 echo-fade self-start disabled:opacity-40"
                       >
                         ↺ new quote
                       </button>
                     </div>
                   ) : (
-                    <div className="flex flex-col gap-1 max-h-[200px] overflow-y-auto">
+                    <div className="flex flex-col gap-1 max-h-[200px] overflow-y-auto pr-1">
                       {FALLBACK_QUOTES.map((q, i) => (
                         <button
                           key={i}
+                          type="button"
                           onClick={() => setSelectedQuoteIdx(i)}
-                          className={`text-left px-2 py-1.5 font-body text-[10px] leading-snug transition-colors duration-100 ${
+                          className={`rounded-lg text-left px-2.5 py-2 font-body text-[10px] leading-snug echo-fade ${
                             selectedQuoteIdx === i
-                              ? "bg-foreground text-background"
-                              : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
                           }`}
                         >
                           "{q.text}"
@@ -436,8 +748,9 @@ const DashboardRoom = () => {
           </Popover>
 
           <button
+            type="button"
             onClick={() => setPaletteOpen(true)}
-            className="font-body text-[12px] rounded-full bg-primary text-primary-foreground px-4 py-1.5 hover:opacity-90 transition-opacity duration-150 shadow-sm"
+            className="font-body text-[11px] sm:text-[12px] rounded-full bg-primary text-primary-foreground px-3.5 sm:px-4 py-1.5 hover:opacity-90 echo-fade shadow-sm"
           >
             + Add widget
           </button>
@@ -445,9 +758,12 @@ const DashboardRoom = () => {
       </header>
 
       {/* Content */}
-      <main ref={containerRef} className="relative z-10 flex-1 pt-[65px] px-4 pointer-events-auto">
+      <main
+        ref={containerRef}
+        className="relative z-10 flex-1 flex flex-col px-4 pb-8 pointer-events-auto"
+      >
         {roomError && (
-          <div className="mx-auto mt-4 flex max-w-[560px] items-center justify-between gap-4 rounded-xl border border-border bg-card/80 px-4 py-3 shadow-sm">
+          <div className="mx-auto mt-4 flex w-full max-w-[560px] items-center justify-between gap-4 rounded-xl border border-border bg-card/80 px-4 py-3 shadow-sm">
             <p className="font-body text-[12px] text-foreground">{roomError}</p>
             {userId && (
               <button
@@ -461,24 +777,41 @@ const DashboardRoom = () => {
           </div>
         )}
         {widgets.length === 0 ? (
-          <div className="h-[calc(100vh-65px)]">
+          <div className="flex-1 flex items-center justify-center">
             <RoomEmptyState onSelectPreset={applyPreset} />
+          </div>
+        ) : isMobileLayout ? (
+          <div className="mt-4 flex flex-col gap-4 w-full">
+            {sortedMobileWidgets.map((w) => (
+              <div
+                key={w.id}
+                style={{ minHeight: Math.max(200, w.height * 110) }}
+                className="w-full rounded-2xl border border-border bg-card/75 backdrop-blur-sm shadow-sm overflow-hidden echo-rise"
+              >
+                <RoomWidget
+                  id={w.id}
+                  type={w.type}
+                  config={w.config}
+                  onRemove={() => removeWidget(w.id)}
+                />
+              </div>
+            ))}
           </div>
         ) : (
           <ResponsiveGridLayout
             className="mt-4"
             width={containerWidth}
             breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
-            cols={{ lg: 12, md: 8, sm: 6, xs: 4, xxs: 2 }}
+            cols={{ lg: 12, md: 8, sm: 6, xs: 2, xxs: 1 }}
             rowHeight={120}
             margin={[16, 16]}
-            layouts={{ lg: gridLayout }}
+            layouts={layouts}
             onLayoutChange={onLayoutChange}
           >
             {widgets.map((w) => (
               <div
                 key={w.id}
-                className="rounded-2xl border border-border bg-card/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden animate-in fade-in duration-150"
+                className="rounded-2xl border border-border bg-card/75 backdrop-blur-sm shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden echo-rise"
               >
                 <RoomWidget
                   id={w.id}

@@ -91,9 +91,9 @@ const AppInner = () => {
             <Route path="/dashboard/seeker" element={<ProtectedRoute allow={["seeker"]}><SeekerDashboard /></ProtectedRoute>} />
             <Route path="/dashboard/listener" element={<ProtectedRoute allow={["listener"]}><ListenerDashboard /></ProtectedRoute>} />
             <Route path="/dashboard/room" element={<ProtectedRoute><DashboardRoom /></ProtectedRoute>} />
-            <Route path="/dashboard/journal" element={<ProtectedRoute allow={["seeker"]}><Journal /></ProtectedRoute>} />
-            <Route path="/dashboard/shelf" element={<ProtectedRoute allow={["seeker"]}><MemoryShelfPage /></ProtectedRoute>} />
-            <Route path="/dashboard/patterns" element={<ProtectedRoute allow={["seeker"]}><PatternsPage /></ProtectedRoute>} />
+            <Route path="/dashboard/journal" element={<ProtectedRoute><Journal /></ProtectedRoute>} />
+            <Route path="/dashboard/shelf" element={<ProtectedRoute><MemoryShelfPage /></ProtectedRoute>} />
+            <Route path="/dashboard/patterns" element={<ProtectedRoute><PatternsPage /></ProtectedRoute>} />
             <Route path="/dashboard/breathe" element={<ProtectedRoute><Breathe /></ProtectedRoute>} />
             <Route path="/dashboard" element={<ProtectedRoute><RoleRedirect /></ProtectedRoute>} />
 
@@ -110,7 +110,7 @@ const AppInner = () => {
 
             <Route path="/chat/new" element={<ProtectedRoute><ChatNew /></ProtectedRoute>} />
             <Route path="/chat/:sessionId" element={<ProtectedRoute><ChatRoom /></ProtectedRoute>} />
-            <Route path="/aura" element={<ProtectedRoute allow={["seeker"]}><AuraChat /></ProtectedRoute>} />
+            <Route path="/aura" element={<ProtectedRoute><AuraChat /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/mod" element={<ProtectedRoute allow={["listener"]}><Moderation /></ProtectedRoute>} />
 

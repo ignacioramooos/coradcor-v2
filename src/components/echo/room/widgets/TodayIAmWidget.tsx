@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Props {
@@ -12,19 +12,24 @@ const TodayIAmWidget = ({ widgetId, config }: Props) => {
     (config?.line2 as string) || "",
     (config?.line3 as string) || "",
   ]);
+  const hasEditedRef = useRef(false);
+  const configRef = useRef(config);
+  configRef.current = config;
 
   useEffect(() => {
+    if (!hasEditedRef.current) return;
     const timeout = setTimeout(() => {
       supabase
         .from("dashboard_widgets")
-        .update({ config: { ...config, line1: lines[0], line2: lines[1], line3: lines[2] } })
+        .update({ config: { ...configRef.current, line1: lines[0], line2: lines[1], line3: lines[2] } })
         .eq("id", widgetId)
         .then();
     }, 800);
     return () => clearTimeout(timeout);
-  }, [lines]);
+  }, [lines, widgetId]);
 
   const update = (i: number, val: string) => {
+    hasEditedRef.current = true;
     const next = [...lines] as [string, string, string];
     next[i] = val;
     setLines(next);

@@ -34,13 +34,22 @@ export const clearStoredRef = () => {
 };
 
 /**
- * If the user has a pending referral code stored, attempt to claim it.
- * Safe to call any time after the user has a valid session. Idempotent.
+ * If the user has a pending referral code stored (or in user_metadata from
+ * email signup), attempt to claim it. Safe to call any time after the user has
+ * a valid session. Idempotent.
  */
 export const claimReferralIfPending = async (): Promise<void> => {
-  const code = getStoredRef();
-  if (!code) return;
+  let code = getStoredRef();
   try {
+    if (!code) {
+      const { data: userData } = await supabase.auth.getUser();
+      const metaCode = userData?.user?.user_metadata?.referred_by_code;
+      if (typeof metaCode === "string" && CODE_RE.test(metaCode.trim())) {
+        code = metaCode.trim();
+      }
+    }
+    if (!code) return;
+
     const { data, error } = await supabase.rpc("claim_referral", { _code: code });
     if (error) {
       // If it's a permission/session error, keep the code around for a retry.

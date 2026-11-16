@@ -10,7 +10,6 @@ interface Props {
 
 const QuoteWidget = ({ onRemove }: Props) => {
   const { quote, loading, refresh } = useRandomQuote();
-  const [hovered, setHovered] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   const handleRemove = () => {
@@ -19,19 +18,19 @@ const QuoteWidget = ({ onRemove }: Props) => {
 
   return (
     <div
-      className="h-full flex flex-col p-4 relative"
-      onMouseEnter={() => setHovered(true)}
+      className="group h-full flex flex-col p-4 relative"
       onMouseLeave={() => {
-        setHovered(false);
         setConfirmRemove(false);
       }}
     >
-      {/* Hover action */}
-      {hovered && !confirmRemove && (
-        <div className="absolute top-2 right-2 animate-in fade-in duration-150 z-10">
+      {/* Hover/focus action */}
+      {!confirmRemove && (
+        <div className="absolute top-2 right-2 z-10">
           <button
+            type="button"
             onClick={() => setConfirmRemove(true)}
-            className="font-body text-[9px] text-muted-foreground hover:text-foreground transition-colors duration-150"
+            onMouseDown={(e) => e.stopPropagation()}
+            className="rounded-full bg-background/85 px-2.5 py-0.5 font-body text-[9px] text-muted-foreground opacity-75 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus:opacity-100 focus-visible:opacity-100 hover:text-foreground transition-[opacity,color] duration-150"
           >
             remove
           </button>
@@ -40,20 +39,22 @@ const QuoteWidget = ({ onRemove }: Props) => {
 
       {/* Remove confirmation */}
       {confirmRemove && (
-        <div className="absolute inset-0 bg-background flex flex-col items-center justify-center p-4 z-10 animate-in fade-in duration-150">
+        <div className="absolute inset-0 bg-background/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 z-10 echo-scale-in">
           <p className="font-body text-[11px] text-foreground text-center mb-3">
             Remove this widget?
           </p>
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             <button
+              type="button"
               onClick={handleRemove}
-              className="font-body text-[10px] text-foreground hover:underline"
+              className="rounded-full bg-primary text-primary-foreground px-3 py-1 font-body text-[10px] echo-fade"
             >
               yes, remove
             </button>
             <button
+              type="button"
               onClick={() => setConfirmRemove(false)}
-              className="font-body text-[10px] text-muted-foreground hover:text-foreground"
+              className="rounded-full border border-border/70 px-3 py-1 font-body text-[10px] text-muted-foreground hover:text-foreground echo-fade"
             >
               cancel
             </button>
