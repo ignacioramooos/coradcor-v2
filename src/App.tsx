@@ -1,3 +1,4 @@
+import { RouteMeta } from "@/components/echo/RouteMeta";
 import { Suspense, lazy } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
@@ -68,6 +69,7 @@ const AppInner = () => {
       >
         <Suspense fallback={<RouteFallback />}>
           <OAuthRedirectGuard />
+          <RouteMeta />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/about" element={<About />} />

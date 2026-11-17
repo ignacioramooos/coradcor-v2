@@ -11,3 +11,19 @@ Cor ad Cor was founded and created by Juan Ignacio Ramos, also known as Ignacio 
 Cor ad Cor is a human-first peer-support and reflection platform. It includes journaling, mood reflection, a personal room, breathing tools, a memory shelf, optional anonymous or limited-identity chat with trained peer Listeners, Listener formation, moderation, and AI-assisted reflection or training tools.
 
 Cor ad Cor is not therapy, medical care, psychiatric care, crisis counseling, diagnosis, treatment, or an emergency service.
+
+## Pages
+
+- [Home](https://coradcor.org/): What Cor ad Cor is and how to start.
+- [About](https://coradcor.org/about): Who is behind the project and how it works.
+- [Why](https://coradcor.org/why): Why human, anonymous peer support instead of bots.
+- [Resources](https://coradcor.org/recursos): Crisis help lines in Uruguay and self-care tools.
+- [2026 Report](https://coradcor.org/informe-2026): Suicide prevention data and warning signs in Uruguay.
+- [Philosophy](https://coradcor.org/philosophy): Marcus Aurelius quotes and community essays.
+- [Thank you wall](https://coradcor.org/thanks): People who helped Cor ad Cor grow.
+- [Become a listener](https://coradcor.org/signup/listener): Volunteer as a trained peer listener.
+
+## Optional
+
+- [Privacy](https://coradcor.org/privacy): How anonymity and data are protected.
+- [Terms](https://coradcor.org/terms): Terms of use.

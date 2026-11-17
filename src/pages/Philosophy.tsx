@@ -291,7 +291,6 @@ const Forum = () => {
 
 const Philosophy = () => {
   const { t } = useTranslation();
-  useEffect(() => { document.title = `${t("site.philosophy.eyebrow")} | Cor ad Cor`; }, [t]);
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader maxWidth="max-w-[860px]" />

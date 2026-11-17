@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 export const LEGAL_UPDATED = "May 9, 2026";
@@ -108,10 +108,6 @@ export const LegalList = ({ children }: { children: ReactNode }) => (
 );
 
 const LegalPage = ({ title, kicker, intro, children }: LegalPageProps) => {
-  useEffect(() => {
-    document.title = `${title} | Cor ad Cor`;
-  }, [title]);
-
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground">
       <Header />

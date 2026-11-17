@@ -10,15 +10,30 @@
     <loc>https://coradcor.org/why</loc>
   </url>
   <url>
+    <loc>https://coradcor.org/recursos</loc>
+  </url>
+  <url>
+    <loc>https://coradcor.org/informe-2026</loc>
+  </url>
+  <url>
+    <loc>https://coradcor.org/philosophy</loc>
+  </url>
+  <url>
+    <loc>https://coradcor.org/thanks</loc>
+  </url>
+  <url>
+    <loc>https://coradcor.org/login</loc>
+  </url>
+  <url>
+    <loc>https://coradcor.org/signup/seeker</loc>
+  </url>
+  <url>
+    <loc>https://coradcor.org/signup/listener</loc>
+  </url>
+  <url>
     <loc>https://coradcor.org/privacy</loc>
   </url>
   <url>
     <loc>https://coradcor.org/terms</loc>
-  </url>
-  <url>
-    <loc>https://coradcor.org/humans.txt</loc>
-  </url>
-  <url>
-    <loc>https://coradcor.org/llms.txt</loc>
   </url>
 </urlset>
