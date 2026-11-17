@@ -86,7 +86,13 @@ serve(async (req: Request) => {
       );
     }
 
-    const recentMessages = messages.slice(-20);
+    const recentMessages = messages
+      .slice(-20)
+      .filter((m: unknown) => m && typeof (m as { content?: unknown }).content === "string")
+      .map((m: { role?: unknown; content: string }) => ({
+        role: m.role === "assistant" ? "assistant" : "user",
+        content: m.content.slice(0, 4000),
+      }));
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

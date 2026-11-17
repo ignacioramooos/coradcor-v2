@@ -214,11 +214,12 @@ const Forum = () => {
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
+    if (!user) { setPosts([]); setLoading(false); return; }
     const { data } = await supabase.from("philosophy_posts").select("*").order("created_at", { ascending: false }).limit(100);
     setPosts((data as Post[]) ?? []);
     setLoading(false);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const publish = async () => {
     if (!user) return;
@@ -276,7 +277,7 @@ const Forum = () => {
       )}
 
       <div className="mt-8 flex flex-col gap-4">
-        {loading ? (
+        {!user ? null : loading ? (
           <p className="font-body text-[13px] text-muted-foreground">{t("site.philosophy.loading")}</p>
         ) : posts.length === 0 ? (
           <p className="font-display text-[18px] italic text-muted-foreground">{t("site.philosophy.noPosts")}</p>

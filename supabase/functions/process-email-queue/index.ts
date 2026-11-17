@@ -228,13 +228,19 @@ Deno.serve(async (req) => {
     )
   }
 
-  // Accept either a legacy service-role JWT or the exact configured service
-  // key. Some projects expose SUPABASE_SERVICE_ROLE_KEY as an opaque secret
-  // key, which cannot be decoded into JWT claims but is still the private
-  // credential used by internal Edge Function calls.
+  // Only accept the exact configured server credentials. JWT claims are never
+  // trusted without signature verification.
   const token = authHeader.slice('Bearer '.length).trim()
-  const claims = parseJwtClaims(token)
-  if (claims?.role !== 'service_role' && token !== supabaseServiceKey) {
+  const allowed = new Set<string>([supabaseServiceKey])
+  try {
+    const raw = Deno.env.get('SUPABASE_SECRET_KEYS')
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      const vals = Array.isArray(parsed) ? parsed : Object.values(parsed ?? {})
+      for (const v of vals) if (typeof v === 'string' && v) allowed.add(v)
+    }
+  } catch { /* ignore malformed secret list */ }
+  if (!token || !allowed.has(token)) {
     return new Response(
       JSON.stringify({ error: 'Forbidden' }),
       { status: 403, headers: { 'Content-Type': 'application/json' } }

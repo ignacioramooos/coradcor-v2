@@ -169,6 +169,16 @@ serve(async (req) => {
 
       try {
         const evaluation = JSON.parse(cleanJsonResponse(result.content!));
+        if (evaluation?.overall_passed === true) {
+          const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+          const uid = String(_c.claims.sub);
+          const { data: existing } = await admin.from("formation_progress").select("badge_earned_at").eq("user_id", uid).maybeSingle();
+          const { error: certErr } = await admin.from("formation_progress").upsert(
+            { user_id: uid, bot_passed: true, badge_earned_at: existing?.badge_earned_at ?? new Date().toISOString() },
+            { onConflict: "user_id" },
+          );
+          if (certErr) console.error("Failed to record certification:", certErr.message);
+        }
         return new Response(JSON.stringify(evaluation), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -192,6 +202,16 @@ serve(async (req) => {
 
       try {
         const evaluation = JSON.parse(cleanJsonResponse(result.content!));
+        if (evaluation?.overall_passed === true) {
+          const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+          const uid = String(_c.claims.sub);
+          const { data: existing } = await admin.from("formation_progress").select("badge_earned_at").eq("user_id", uid).maybeSingle();
+          const { error: certErr } = await admin.from("formation_progress").upsert(
+            { user_id: uid, bot_passed: true, badge_earned_at: existing?.badge_earned_at ?? new Date().toISOString() },
+            { onConflict: "user_id" },
+          );
+          if (certErr) console.error("Failed to record certification:", certErr.message);
+        }
         return new Response(JSON.stringify(evaluation), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });

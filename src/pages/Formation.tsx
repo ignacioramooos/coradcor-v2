@@ -110,8 +110,8 @@ const Formation = () => {
       steps: Set<string>,
       newScore: number,
       newAnswers: Record<string, any>,
-      passed: boolean,
-      earnedAtOverride?: string | null
+      _passed: boolean,
+      _earnedAtOverride?: string | null
     ) => {
       if (!userId) return;
       const stepsArray = Array.from(steps);
@@ -126,9 +126,8 @@ const Formation = () => {
         const payload = {
           user_id: userId,
           steps_completed: stepsArray,
-          bot_passed: passed,
           current_score: newScore,
-          badge_earned_at: passed ? (earnedAtOverride ?? certifiedAt ?? new Date().toISOString()) : null,
+          // bot_passed / badge_earned_at are recorded server-side by the final evaluation.
         };
 
         const { error: upsertError } = await supabase
@@ -141,7 +140,7 @@ const Formation = () => {
         toast.error("Failed to save progress. Please try again.");
       }
     },
-    [userId, certifiedAt]
+    [userId]
   );
 
   const handleStepComplete = (stepId: string, pointsEarned: number, answers: Record<string, { attempts: number; points: number }>) => {

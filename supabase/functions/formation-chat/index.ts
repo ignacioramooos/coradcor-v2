@@ -59,7 +59,13 @@ serve(async (req) => {
           model: "google/gemini-3-flash-preview",
           messages: [
             { role: "system", content: FORMATION_SYSTEM_PROMPT },
-            ...messages,
+            ...messages
+              .slice(-40)
+              .filter((m: unknown) => m && typeof (m as { content?: unknown }).content === "string")
+              .map((m: { role?: unknown; content: string }) => ({
+                role: m.role === "assistant" ? "assistant" : "user",
+                content: m.content.slice(0, 4000),
+              })),
           ],
         }),
       }
