@@ -16,39 +16,6 @@ const json = (body: Record<string, unknown>, status = 200) =>
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
 
-
-const triggerEmailQueue = async (supabaseUrl: string, serviceRoleKey: string) => {
-  try {
-    const functionsUrl = supabaseUrl.replace('.supabase.co', '.functions.supabase.co')
-    const response = await fetch(`${functionsUrl}/process-email-queue`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${serviceRoleKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ source: 'auth-email' }),
-    })
-
-    if (!response.ok) {
-      console.error('Email queue processor returned an error', {
-        status: response.status,
-        body: await response.text(),
-      })
-    }
-  } catch (error) {
-    console.error('Failed to trigger email queue processor', {
-      message: error instanceof Error ? error.message : String(error),
-    })
-  }
-}
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;')
-
 const isAllowedRedirect = (value: string) => {
   try {
     const url = new URL(value)
@@ -76,10 +43,10 @@ Deno.serve(async (req) => {
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? req.headers.get('apikey')?.trim()
 
-  if (!supabaseUrl || !serviceRoleKey) {
-    console.error('Missing Supabase service configuration')
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error('Missing Supabase auth configuration')
     return json({ error: 'Server configuration error' }, 500)
   }
 
@@ -100,89 +67,19 @@ Deno.serve(async (req) => {
     return json({ error: 'Invalid auth redirect URL.' }, 400)
   }
 
-  const supabase = createClient(supabaseUrl, serviceRoleKey)
-
-  const cutoff = new Date(Date.now() - 45 * 1000).toISOString()
-  const { count: recentCount } = await supabase
-    .from('email_send_log')
-    .select('id', { count: 'exact', head: true })
-    .eq('recipient_email', email)
-    .gte('created_at', cutoff)
-  if ((recentCount ?? 0) > 0) {
-    return json({ error: 'Please wait a moment before requesting another email.' }, 429)
-  }
-
-  const { data, error } = await supabase.auth.admin.generateLink({
-    type: 'recovery',
-    email,
-    options: { redirectTo },
+  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
   })
 
-  if (error || !data?.properties?.action_link) {
-    console.error('Failed to generate recovery link', {
-      status: error?.status,
-      code: error?.code,
-      message: error?.message,
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
+  if (error) {
+    console.error('Failed to send recovery email', {
+      status: error.status,
+      code: error.code,
+      message: error.message,
     })
-
-    const message = error?.message.toLowerCase() ?? ''
-    if (error?.status === 404 || message.includes('not found') || message.includes('unable to validate email address')) {
-      return json({ ok: true })
-    }
-
-    return json({ error: error?.message || 'Could not send reset email.' }, error?.status ?? 500)
+    return json({ error: error.message || 'Could not send reset email.' }, error.status ?? 400)
   }
-
-  const resetUrl = data.properties.action_link
-  const escapedResetUrl = escapeHtml(resetUrl)
-  const messageId = crypto.randomUUID()
-
-  const { error: queueError } = await supabase.rpc('enqueue_email', {
-    queue_name: 'auth_emails',
-    payload: {
-      message_id: messageId,
-      queued_at: new Date().toISOString(),
-      to: email,
-      from: 'Cor ad Cor <cor@coradcor.org>',
-      sender_domain: 'coradcor.org',
-      subject: 'Reset your Cor ad Cor password',
-      html: `
-        <div style="font-family: Georgia, 'Times New Roman', serif; color: #201a18; line-height: 1.6;">
-          <h1 style="font-style: italic; font-weight: 400;">Cor ad Cor</h1>
-          <p>Use this secure link to choose a new password.</p>
-          <p>
-            <a href="${escapedResetUrl}" style="display: inline-block; padding: 10px 16px; background: #201a18; color: #fff; text-decoration: none;">
-              Reset password
-            </a>
-          </p>
-          <p style="font-size: 13px;">If the button does not work, paste this link into your browser:</p>
-          <p style="font-size: 13px; word-break: break-all;">${escapedResetUrl}</p>
-          <p style="font-size: 13px;">If you did not request this, you can ignore this email.</p>
-        </div>
-      `,
-      text: [
-        'Reset your Cor ad Cor password.',
-        '',
-        'Use this secure link to choose a new password:',
-        resetUrl,
-        '',
-        'If you did not request this, you can ignore this email.',
-      ].join('\n'),
-      purpose: 'transactional',
-      label: 'auth_password_recovery',
-      idempotency_key: `auth-password-recovery:${email}:${messageId}`,
-    },
-  })
-
-  if (queueError) {
-    console.error('Failed to enqueue recovery email', {
-      code: queueError.code,
-      message: queueError.message,
-    })
-    return json({ error: 'The reset email could not be queued.' }, 500)
-  }
-
-  await triggerEmailQueue(supabaseUrl, serviceRoleKey)
 
   return json({ ok: true })
 })

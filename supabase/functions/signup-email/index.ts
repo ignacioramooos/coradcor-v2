@@ -23,39 +23,6 @@ const json = (body: Record<string, unknown>, status = 200) =>
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })
 
-
-const triggerEmailQueue = async (supabaseUrl: string, serviceRoleKey: string) => {
-  try {
-    const functionsUrl = supabaseUrl.replace('.supabase.co', '.functions.supabase.co')
-    const response = await fetch(`${functionsUrl}/process-email-queue`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${serviceRoleKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ source: 'auth-email' }),
-    })
-
-    if (!response.ok) {
-      console.error('Email queue processor returned an error', {
-        status: response.status,
-        body: await response.text(),
-      })
-    }
-  } catch (error) {
-    console.error('Failed to trigger email queue processor', {
-      message: error instanceof Error ? error.message : String(error),
-    })
-  }
-}
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;')
-
 const isAllowedRedirect = (value: string) => {
   try {
     const url = new URL(value)
@@ -141,10 +108,10 @@ Deno.serve(async (req) => {
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? req.headers.get('apikey')?.trim()
 
-  if (!supabaseUrl || !serviceRoleKey) {
-    console.error('Missing Supabase service configuration')
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error('Missing Supabase auth configuration')
     return json({ error: 'Server configuration error' }, 500)
   }
 
@@ -181,128 +148,51 @@ Deno.serve(async (req) => {
     return json({ error: 'CAPTCHA verification failed. Please try again.' }, 400)
   }
 
-  const supabase = createClient(supabaseUrl, serviceRoleKey)
-  const metadata = buildMetadata(role, body.metadata ?? {})
+  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
 
-  let linkLabel: 'signup' | 'magiclink' = 'signup'
-  let data: Awaited<ReturnType<typeof supabase.auth.admin.generateLink>>['data'] | null = null
-  let error: Awaited<ReturnType<typeof supabase.auth.admin.generateLink>>['error'] | null = null
-  let duplicateUser = false
-
-  if (captchaOk) {
-    const signupLink = await supabase.auth.admin.generateLink({
+  if (body.resend === true) {
+    const { error } = await supabase.auth.resend({
       type: 'signup',
       email,
-      password,
-      options: {
-        data: metadata,
-        redirectTo,
-      },
+      options: { emailRedirectTo: redirectTo },
     })
-    data = signupLink.data
-    error = signupLink.error
-    duplicateUser = error?.status === 422 || /already|registered|exists/i.test(error?.message ?? '')
-  } else {
-    // Resend without a fresh captcha token: never create a new user, only allow magiclink resend
-    // for an already-created account if not rate-limited.
-    const cutoff = new Date(Date.now() - 45 * 1000).toISOString()
-    const { count: recentCount } = await supabase
-      .from('email_send_log')
-      .select('id', { count: 'exact', head: true })
-      .eq('recipient_email', email)
-      .gte('created_at', cutoff)
-    if ((recentCount ?? 0) > 0) {
-      return json({ error: 'Please wait a moment before requesting another email.' }, 429)
+
+    if (error) {
+      console.error('Failed to resend confirmation email', {
+        status: error.status,
+        code: error.code,
+        message: error.message,
+      })
+      return json({ error: error.message || 'Could not resend confirmation email.' }, error.status ?? 400)
     }
-    duplicateUser = true
+
+    return json({ ok: true })
   }
 
-  if (duplicateUser && body.resend === true) {
-    const magicLink = await supabase.auth.admin.generateLink({
-      type: 'magiclink',
-      email,
-      options: {
-        data: metadata,
-        redirectTo,
-      },
-    })
-    data = magicLink.data
-    error = magicLink.error
-    linkLabel = 'magiclink'
-  }
-
-  if (error || !data?.properties?.action_link || !data.user?.id) {
-    console.error('Failed to generate signup link', {
-      status: error?.status,
-      code: error?.code,
-      message: error?.message,
-      resend: body.resend === true,
-    })
-    return json({ error: error?.message || 'Could not create account.' }, error?.status ?? 500)
-  }
-
-  const actionUrl = data.properties.action_link
-  const escapedActionUrl = escapeHtml(actionUrl)
-  const isMagicLink = linkLabel === 'magiclink'
-  const subject = isMagicLink
-    ? 'Your Cor ad Cor sign-in link'
-    : role === 'listener'
-      ? 'Confirm your Cor ad Cor Listener account'
-      : 'Confirm your Cor ad Cor account'
-  const intro = isMagicLink
-    ? 'Use this secure link to sign in and continue.'
-    : 'Welcome. Confirm your email address to activate your account.'
-  const buttonLabel = isMagicLink ? 'Sign in' : 'Confirm email'
-  const text = [
-    'Welcome to Cor ad Cor.',
-    '',
-    intro,
-    actionUrl,
-    '',
-    'If you did not request this, you can ignore this email.',
-  ].join('\n')
-  const html = `
-    <div style="font-family: Georgia, 'Times New Roman', serif; color: #201a18; line-height: 1.6;">
-      <h1 style="font-style: italic; font-weight: 400;">Cor ad Cor</h1>
-      <p>${escapeHtml(intro)}</p>
-      <p>
-        <a href="${escapedActionUrl}" style="display: inline-block; padding: 10px 16px; background: #201a18; color: #fff; text-decoration: none;">
-          ${buttonLabel}
-        </a>
-      </p>
-      <p style="font-size: 13px;">If the button does not work, paste this link into your browser:</p>
-      <p style="font-size: 13px; word-break: break-all;">${escapedActionUrl}</p>
-      <p style="font-size: 13px;">If you did not request this, you can ignore this email.</p>
-    </div>
-  `
-
-  const messageId = crypto.randomUUID()
-  const { error: queueError } = await supabase.rpc('enqueue_email', {
-    queue_name: 'auth_emails',
-    payload: {
-      message_id: messageId,
-      queued_at: new Date().toISOString(),
-      to: email,
-      from: 'Cor ad Cor <cor@coradcor.org>',
-      sender_domain: 'coradcor.org',
-      subject,
-      html,
-      text,
-      purpose: 'transactional',
-      label: isMagicLink ? 'auth_signup_resend_magiclink' : 'auth_signup_confirmation',
-      idempotency_key: `auth-${linkLabel}:${data.user.id}:${messageId}`,
+  const metadata = buildMetadata(role, body.metadata ?? {})
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: metadata,
+      emailRedirectTo: redirectTo,
     },
   })
 
-  if (queueError) {
-    console.error('Failed to enqueue signup email', {
-      code: queueError.code,
-      message: queueError.message,
+  if (error) {
+    console.error('Failed to sign up user', {
+      status: error.status,
+      code: error.code,
+      message: error.message,
     })
-    return json({ error: 'Account was created, but the confirmation email could not be queued.' }, 500)
+    return json({ error: error.message || 'Could not create account.' }, error.status ?? 400)
   }
 
-  await triggerEmailQueue(supabaseUrl, serviceRoleKey)
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    return json({ error: 'User already registered' }, 422)
+  }
 
-  return json({ ok: true, userId: data.user.id })
+  return json({ ok: true, userId: data.user?.id ?? null })
 })
