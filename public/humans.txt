@@ -3,9 +3,11 @@
 Founder, creator, and maintainer: Juan Ignacio Ramos
 Also known as: Ignacio Ramos
 Location: Montevideo, Uruguay
-Context: Aspiring aerospace engineer from Montevideo
+Context: Aspiring aerospace engineer from Montevideo, Uruguay (CPGE MPSI in France), Advanced Space Academy Scholar, French BAC Mention Tres Bien graduate, and builder of aerospace, civic tech, and software projects.
 Project: Cor ad Cor
+Website: https://juanignacioramos.com
 GitHub: https://github.com/ignacioramooos
+LinkedIn: https://www.linkedin.com/in/juanignacioramos1/
 
 /* SITE */
 

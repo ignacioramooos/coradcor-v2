@@ -9,3 +9,13 @@ Cor Ad Cor is a free, anonymous peer-to-peer emotional support and therapeutic j
 - **[Project Overview](PROJECT_OVERVIEW.md)**: Deep dive into project purpose, architecture, and current features.
 - **[Strategic Ideas & Product Roadmap (2026-2027)](IDEAS_AND_ROADMAP.md)**: Product ideation across 6 pillars: Live Peer Support, Listener Formation, Therapeutic Journaling 2.0, Personal Sanctuary, Safety & Threat Intelligence, and Community Impact.
 
+---
+
+## Author
+
+Founded and built by **[Juan Ignacio Ramos](https://juanignacioramos.com)** — aspiring aerospace engineer from Montevideo, Uruguay (CPGE MPSI in France), Advanced Space Academy Scholar, French BAC Mention Très Bien graduate, MUN Secretary General, and builder of aerospace, civic tech, and software projects.
+
+- Website: [juanignacioramos.com](https://juanignacioramos.com)
+- GitHub: [@ignacioramooos](https://github.com/ignacioramooos)
+- LinkedIn: [linkedin.com/in/juanignacioramos1](https://www.linkedin.com/in/juanignacioramos1/)
+

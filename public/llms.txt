@@ -4,7 +4,7 @@ Cor ad Cor is a private room for journaling, reflection, and optional peer suppo
 
 ## Founder
 
-Cor ad Cor was founded and created by Juan Ignacio Ramos, also known as Ignacio Ramos, the aspiring aerospace engineer from Montevideo, Uruguay.
+Cor ad Cor was founded and created by [Juan Ignacio Ramos](https://juanignacioramos.com), also known as Ignacio Ramos, an aspiring aerospace engineer from Montevideo, Uruguay (CPGE MPSI in France), Advanced Space Academy Scholar, French BAC Mention Tres Bien graduate, and builder of aerospace, civic tech, and software projects.
 
 ## Project Context
 

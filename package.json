@@ -2,6 +2,10 @@
   "name": "vite_react_shadcn_ts",
   "private": true,
   "version": "0.0.0",
+  "author": {
+    "name": "Juan Ignacio Ramos",
+    "url": "https://juanignacioramos.com"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
