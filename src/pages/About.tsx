@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MoreVertical, Mail, Phone } from "lucide-react";
 import { EchoButton } from "@/components/echo/EchoButton";
@@ -164,6 +165,52 @@ const PrinciplesSection = () => (
   </section>
 );
 
+/* ── Scraper-resistant, click-to-reveal phone contact ── */
+const decodePhone = (): { display: string; href: string } => {
+  // Stored as split char codes so the full number never appears contiguously in static HTML/JS
+  const codes = [43, 53, 57, 56, 32, 57, 50, 32, 54, 54, 55, 32, 55, 53, 53];
+  const display = codes.map((c) => String.fromCharCode(c)).join("");
+  const href = `tel:${display.replace(/\s+/g, "")}`;
+  return { display, href };
+};
+
+const ProtectedPhoneCard = () => {
+  const [revealed, setRevealed] = useState(false);
+
+  if (revealed) {
+    const { display, href } = decodePhone();
+    return (
+      <a
+        href={href}
+        className="echo-paper flex items-center gap-3.5 rounded-[var(--radius)] border border-border/70 px-5 py-4 echo-fade no-underline"
+      >
+        <Phone size={16} strokeWidth={1.5} className="text-foreground shrink-0" />
+        <div>
+          <p className="font-body text-[10px] uppercase tracking-[0.22em] text-muted-foreground">Phone</p>
+          <p className="font-body text-[13px] text-foreground mt-0.5">{display}</p>
+        </div>
+      </a>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => setRevealed(true)}
+      aria-label="Reveal phone number"
+      className="echo-paper flex w-full items-center gap-3.5 rounded-[var(--radius)] border border-border/70 px-5 py-4 text-left echo-fade cursor-pointer"
+    >
+      <Phone size={16} strokeWidth={1.5} className="text-foreground shrink-0" />
+      <div>
+        <p className="font-body text-[10px] uppercase tracking-[0.22em] text-muted-foreground">Phone</p>
+        <p className="font-body text-[13px] text-foreground mt-0.5">
+          +598 •• ••• 755 <span className="text-[11px] text-muted-foreground">· Tap to reveal</span>
+        </p>
+      </div>
+    </button>
+  );
+};
+
 /* ── Contact ── */
 const ContactSection = () => (
   <section id="contact" className="py-10 md:py-14 border-t border-border/70">
@@ -188,16 +235,7 @@ const ContactSection = () => (
           <p className="font-body text-[13px] text-foreground mt-0.5">cor@coradcor.org</p>
         </div>
       </a>
-      <a
-        href="tel:+59892667755"
-        className="echo-paper flex items-center gap-3.5 rounded-[var(--radius)] border border-border/70 px-5 py-4 echo-fade no-underline"
-      >
-        <Phone size={16} strokeWidth={1.5} className="text-foreground shrink-0" />
-        <div>
-          <p className="font-body text-[10px] uppercase tracking-[0.22em] text-muted-foreground">Phone</p>
-          <p className="font-body text-[13px] text-foreground mt-0.5">+598 92 667 755</p>
-        </div>
-      </a>
+      <ProtectedPhoneCard />
     </div>
     <p className="font-body text-[11px] text-muted-foreground mt-6 max-w-[520px] leading-6">
       Note: This is not a crisis line. If you or someone you know is in

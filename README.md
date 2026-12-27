@@ -4,6 +4,10 @@
 
 Cor Ad Cor is a free, anonymous peer-to-peer emotional support and therapeutic journaling platform. It pairs individuals seeking emotional support ("Seekers") with trained, compassionate peer volunteers ("Listeners"), alongside AI-assisted rehearsal ("Aura"), 6 journaling modes, nervous system regulation tools, and personal sanctuary dashboards.
 
+## Local Environment Setup
+
+Copy `.env.example` to `.env` and fill in your Supabase project values (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`, and the matching `SUPABASE_*` vars) before running `npm run dev`. Never commit `.env`.
+
 ## Documentation & Roadmap
 
 - **[Project Overview](PROJECT_OVERVIEW.md)**: Deep dive into project purpose, architecture, and current features.

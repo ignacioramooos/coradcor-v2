@@ -1,0 +1,4 @@
+Contact: mailto:cor@coradcor.org
+Expires: 2027-12-27T00:00:00.000Z
+Preferred-Languages: en, es, fr
+Canonical: https://coradcor.org/.well-known/security.txt
